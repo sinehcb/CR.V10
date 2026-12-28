@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Clima interior · estratificación</title>
+<style>
+/* VOICE: herramienta de ingeniería sobria, mismo tono que el modelo 3D
+   IDEA: un corte térmico de la vivienda real, con termopares por altura en cada estancia
+   PICTURE: las capas de aire se dibujan dentro del modelo 3D; aquí, el mapa tiempo-altura de la estancia elegida
+   COLOUR and TYPE: papel #f4f2ee, tinta, acento óxido #b5561f; escala térmica azul-rojo; system-ui
+   LAYOUT: panel acoplado a la derecha del modelo: reproducción arriba, gráficas, resultados y ajustes debajo */
+:root{color-scheme:light;--bg:#f4f2ee;--ink:#1f2328;--mut:#5f6670;--line:#d9d5cd;--acc:#b5561f;--card:#fffdf9;--A:#2f5f8a;--B:#b5561f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1{font-size:16px;margin:0}h2{font-size:13px;margin:0}.note{font-size:11.5px;color:var(--mut);margin:6px 0}
+input,select,button{font:inherit;color:var(--ink)}input[type=number],input[type=text],input[type=time],select{border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:#fff;width:100%;font-size:12.5px}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.btn{border:1px solid #5f6670;background:#5f6670;color:#fff;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:12.5px;min-height:32px}.btn:hover{background:#4b5159}.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}.seg button{border:0;background:#fff;padding:6px 10px;cursor:pointer;font-size:12.5px;min-height:32px}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:#5f6670;color:#fff}
+[hidden]{display:none!important}
+body:not(.isV) .onlyV,body.isV .onlyI,body.shdMod .onlyProg,body:not(.shdMod) .onlyMod{display:none!important}
+</style></head><body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 12px 8px}
+.row1{display:flex;justify-content:space-between;align-items:center;gap:8px}.row2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px}.row2 label{display:inline-flex;gap:4px;align-items:center;font-size:12.5px}
+.play{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.play input[type=range]{flex:1 1 180px;accent-color:var(--acc)}#clock{font-variant-numeric:tabular-nums;font-weight:600;font-size:12.5px}
+#leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut);margin-top:6px}#legBar{width:150px;height:9px;border-radius:3px}
+#msg{margin:12px;padding:10px 12px;border:1px solid var(--acc);background:#fff7f1;border-radius:9px;display:none}
+</style>
+<div class="top">
+ <div class="row1"><div><h1>Clima interior</h1><span class="note" style="margin:0">Capas de aire sobre la vivienda real · suelo radiante, splits y huecos</span></div><button class="btn ghost" id="close" title="Volver al modelo">Cerrar</button></div>
+ <div class="row2" id="scnBar"><label style="font-weight:600">Escenario guardado</label><select id="scnSel" style="width:auto;max-width:220px"></select>
+  <button class="btn ghost" id="scnSave" title="Guarda los cambios en el escenario elegido">Guardar</button><button class="btn ghost" id="scnAs">Guardar como…</button><button class="btn ghost" id="scnDel">Borrar</button><button class="btn ghost" id="scnExp" title="Descarga todos los escenarios guardados en un archivo .json">Exportar .json</button><button class="btn ghost" id="scnImp" title="Añade los escenarios de un archivo .json exportado desde aquí">Importar .json</button><input type="file" id="scnFile" accept=".json,application/json" hidden>
+  <span id="scnNew" hidden style="display:inline-flex;gap:6px;align-items:center"><input type="text" id="scnName" placeholder="Nombre del escenario" style="width:200px"><button class="btn" id="scnOk">Guardar</button><button class="btn ghost" id="scnNo">Cancelar</button></span>
+  <span class="note" id="scnSt" style="margin:0"></span></div>
+ <div class="row2"><span class="seg" id="vw"><button data-vw="sim" aria-pressed="true">Simulación</button><button data-vw="rep" aria-pressed="false">Informe</button></span><span class="seg" id="season"><button data-se="inv" aria-pressed="true">Invierno · calefacción</button><button data-se="ver" aria-pressed="false">Verano · refrigeración</button></span>
+  <span class="seg" id="vsel" title="Escenario que se dibuja en el modelo"><button data-v="0" aria-pressed="true">Ver A</button><button data-v="1" aria-pressed="false">Ver B</button></span></div>
+ <div class="row2"><label><input type="checkbox" id="shLay" checked> Capas</label><label><input type="checkbox" id="shPar" checked> Movimiento del aire</label><label>Transparencia <input type="range" id="opa" min="0.08" max="0.6" step="0.02" value="0.28" style="width:80px"></label><span id="calc" class="note" style="margin:0 0 0 auto"></span></div>
+ <div class="play"><button class="btn" id="pp">▶ Reproducir</button><input type="range" id="tl" min="0" max="1" step="1" value="0" aria-label="Instante"><select id="spd" style="width:auto" aria-label="Velocidad"><option value="0.25">15 min/s</option><option value="1" selected>1 h/s</option><option value="3">3 h/s</option><option value="8">8 h/s</option></select></div>
+ <div class="row2" style="justify-content:space-between"><span id="clock"></span><span id="leg"><span id="leg0"></span><span id="legBar"></span><span id="leg1"></span></span></div>
+</div>
+<div id="msg"></div>
+<style>
+.wrap{padding:10px 12px 40px;display:flex;flex-direction:column;gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.hm{position:relative;height:120px;margin:4px 0 2px;cursor:crosshair}.hm canvas{position:absolute;inset:0;width:100%;height:100%}.ph{position:absolute;top:0;bottom:16px;width:2px;background:#111;pointer-events:none}
+.hmt{font-size:12px;font-weight:600;margin-top:8px}
+#lc{position:relative;height:190px;cursor:crosshair}#lc svg{position:absolute;inset:0;width:100%;height:100%}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mut);margin-top:4px}.lg i{display:inline-block;width:16px;height:0;border-top:2px solid;vertical-align:middle;margin-right:4px}
+table.k{width:100%;border-collapse:collapse;font-size:12.5px}table.k th,table.k td{padding:5px 4px;border-bottom:1px solid #eeebe5;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}table.k th:first-child,table.k td:first-child{text-align:left;white-space:normal}table.k th{font-size:11.5px;color:var(--mut);font-weight:600}table.k tr.h td{font-weight:650;background:#faf8f4;text-align:left}
+.bad{color:#a4421c;font-weight:650}.ok{color:#2f6b4a;font-weight:650}
+details.box>summary{cursor:pointer;font-weight:650;list-style:none}details.box>summary::before{content:"▸ ";color:var(--mut)}details.box[open]>summary::before{content:"▾ "}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:4px 8px;align-items:center;margin:4px 0}.f label{font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}.card{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}.card.A{border-left:4px solid var(--A)}.card.B{border-left:4px solid var(--B)}
+.ev{display:grid;grid-template-columns:90px minmax(0,1fr) 30px;gap:4px;align-items:center;border-bottom:1px dashed var(--line);padding:5px 0}.ev .r2{grid-column:1/-1;display:flex;gap:6px;align-items:center;font-size:11.5px;flex-wrap:wrap}.ev .r2 input[type=number]{width:56px}.ev .r2 input[type=time]{width:96px}
+.x{border:0;background:none;cursor:pointer;color:var(--mut);font-size:16px;min-height:28px}
+.scroll{overflow-x:auto}table.rt{border-collapse:collapse;font-size:12px;width:100%;min-width:560px}table.rt th{font-size:11px;color:var(--mut);text-align:left;padding:4px;font-weight:600}table.rt td{padding:3px 4px;border-top:1px solid #eeebe5;font-variant-numeric:tabular-nums}table.rt td.n{text-align:right}table.rt input[type=number]{width:74px;padding:3px 4px}
+</style>
+<div class="wrap" id="simW">
+ <div class="box">
+  <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><h2>Evolución por alturas</h2><label style="font-size:12.5px;display:flex;gap:6px;align-items:center">Estancia <select id="rsel" style="width:auto"></select></label></div>
+  <p class="note" style="margin:2px 0 0">Mapa tiempo–altura: abajo el suelo, arriba el techo. Franja gris: horario de confort. Marcas azules: ventanas abiertas; marrones: puertas o pasos que cambian de estado. Haz clic para ir a ese instante.</p>
+  <div class="hmt" style="color:var(--A)" id="hnA">A</div><div class="hm" id="hmA"><canvas></canvas><div class="ph"></div></div>
+  <div class="hmt" style="color:var(--B)" id="hnB">B</div><div class="hm" id="hmB"><canvas></canvas><div class="ph"></div></div>
+  <div class="hmt">Temperatura a 0,1 m (tobillos) y 1,1 m (sentado)</div>
+  <div id="lc"><svg></svg></div>
+  <div class="lg"><span><i style="border-color:var(--A)"></i>A · 1,1 m</span><span><i style="border-color:var(--A);border-top-style:dashed"></i>A · 0,1 m</span><span><i style="border-color:var(--B)"></i>B · 1,1 m</span><span><i style="border-color:var(--B);border-top-style:dashed"></i>B · 0,1 m</span><span><i style="border-color:#9aa0a6"></i>Exterior</span><span><i style="border-color:#2f6b4a;border-top-style:dotted"></i>Consigna</span></div>
+ </div>
+ <div class="box"><h2>Resultados</h2><p class="note" style="margin:2px 0 6px">Confort solo dentro del horario de confort. Gradiente entre 0,1 y 1,1 m: ISO 7730 categoría B ≤ 3 °C. Corriente: velocidad estimada en zona ocupada &gt; 0,16 m/s en invierno y &gt; 0,19 m/s en verano.</p><div id="kpi"></div></div>
+ <details class="box" open><summary>Escenarios a comparar</summary><div class="cards" id="scen" style="margin-top:8px"></div></details>
+ <details class="box" open><summary>Ventanas, puertas y pasos</summary><p class="note">Aperturas en su posición real. «Diario» las repite cada día. Para un paso que normalmente está abierto, el evento lo cierra.</p><div id="evs"></div>
+  <div style="display:flex;gap:6px;margin-top:6px"><button class="btn ghost" data-add="w">+ Ventana</button><button class="btn ghost" data-add="c">+ Puerta o paso</button></div></details>
+ <details class="box"><summary>Periodo y clima exterior</summary>
+  <div class="f"><label>Periodo simulado</label><select data-p="days" data-num><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="7">7 días</option></select></div>
+  <div class="f"><label>Tipo de día</label><select id="extPre"></select></div>
+  <div class="f"><label>T. mínima, °C</label><input type="number" step="0.5" data-p="ext.tmin"></div>
+  <div class="f"><label>T. máxima, °C</label><input type="number" step="0.5" data-p="ext.tmax"></div>
+  <div class="f"><label>Viento, m/s</label><input type="number" step="0.5" min="0" data-p="ext.wind"></div>
+  <div class="f"><label><input type="checkbox" data-p="ext.sun"> Día soleado</label><span></span></div></details>
+ <details class="box"><summary>Aislamiento</summary>
+  <div class="f"><label>Nivel</label><select id="envPre"><option value="">Personalizado</option><option value="mod">Calidades elegidas en el modelo (se actualiza solo)</option><option value="cte">CTE 2019, zona C</option><option value="viejo">Años 80, sin aislar</option><option value="pasiva">Casa pasiva</option></select></div>
+  <div class="f"><label>U muros, W/m²K</label><input type="number" step="0.01" data-p="env.uw"></div>
+  <div class="f"><label>U cubierta, W/m²K</label><input type="number" step="0.01" data-p="env.ur"></div>
+  <div class="f"><label>U solera, W/m²K</label><input type="number" step="0.01" data-p="env.uf"></div>
+  <div class="f"><label>U huecos, W/m²K</label><input type="number" step="0.1" data-p="env.uv"></div>
+  <div class="f"><label>Infiltración, ren/h</label><input type="number" step="0.05" data-p="env.ach"></div>
+  <div class="f"><label>Inercia térmica</label><select data-p="env.mass" data-num><option value="80">Ligera</option><option value="165">Media</option><option value="260">Pesada</option></select></div></details>
+ <details class="box"><summary>Uso y consignas</summary>
+  <div class="f"><label>Horario de confort</label><input type="text" data-p="use.sched" placeholder="6:30-9:00, 16:00-23:30"></div>
+  <div class="f"><label>Consigna confort, °C</label><input type="number" step="0.5" data-p="use.tc"></div>
+  <div class="f"><label>Consigna reducida, °C</label><input type="number" step="0.5" data-p="use.tr"></div>
+  <div class="f"><label>Ganancias internas, W/m²</label><input type="number" step="0.5" data-p="use.qi"></div>
+  <div class="f onlyV"><label>Horario de ventilación nocturna</label><input type="text" data-p="use.nvs" placeholder="0:00-8:00"></div>
+  <div class="f"><label><input type="checkbox" data-p="doorsOpen"> Todas las puertas interiores abiertas</label><span></span></div></details>
+ <details class="box" open><summary>Persianas y toldos</summary><div id="shd"></div></details>
+ <details class="box"><summary>Estancias y equipos del modelo</summary><p class="note">Zonas de aire tomadas del modelo. La cochera y el altillo forman una sola zona sin calefactar, unida por el hueco de la escalera. El suelo radiante y los splits vienen de la instalación del modelo; puedes cambiar la superficie radiante y la potencia de los splits.</p><div class="scroll"><table class="rt" id="ztab"></table></div></details>
+ <details class="box"><summary>Puertas y pasos entre estancias</summary><div class="scroll"><table class="rt" id="ctab"></table></div></details>
+ <details class="box"><summary>Precios de la energía</summary>
+  <div class="f"><label>Electricidad de la aerotermia, €/kWh</label><input type="number" step="0.005" data-p="price.gas"></div>
+  <div class="f"><label>SCOP de la aerotermia en calefacción</label><input type="number" step="0.01" data-p="price.eff"></div>
+  <div class="f"><label>Electricidad de splits y ventiladores, €/kWh</label><input type="number" step="0.005" data-p="price.el"></div></details>
+ <details class="box"><summary>Cómo funciona el cálculo</summary>
+  <p class="note">Cada zona de aire se divide en capas de unos 30 cm; en la cochera y el altillo la superficie de cada capa cambia con la altura (cochera, hueco de la escalera y altillo). El suelo radiante se calcula con la inercia de los 5 cm de mortero: cede algo más de la mitad del calor por radiación a paredes y muebles y el resto a la capa de aire en contacto con el suelo; en verano, como suelo refrescante, absorbe calor del mismo modo, con la superficie limitada a 19 °C para evitar condensaciones. Cada split aspira cerca de su unidad y descarga según la lama, arrastrando aire de la estancia: el aire caliente sube y el frío cae. Las ventanas y puertas exteriores se abren en su posición y cota reales: el aire exterior entra por la parte baja si es más frío y sube a su nivel si es más caliente. Puertas y pasos intercambian aire entre zonas a su cota real (aire frío por abajo, caliente por arriba). Las capas inestables se mezclan al instante y el ventilador de techo del salón mezcla toda la columna.</p>
+  <p class="note">Cerramientos con las superficies y transmitancias del modelo; sol por orientación real de cada hueco, recortado por sus persianas y toldos; cubierta con temperatura sol-aire. Modelo simplificado: tendencias y gradientes fiables, temperaturas absolutas ±1–2 °C. La velocidad del aire es una estimación por la fórmula del chorro libre, no un cálculo CFD. En verano solo se calcula el calor sensible.</p></details>
+ <button class="btn ghost" id="reset" style="align-self:flex-start">Restablecer valores de ejemplo</button>
+</div>
+<div class="wrap" id="repW" hidden>
+<style>
+#repW h2{font-size:15px;margin:0 0 6px}#repW h3{font-size:13px;margin:12px 0 6px}#repW p,#repW li{font-size:13px;line-height:1.5}#repW ul{margin:4px 0;padding-left:18px}#repW li{margin:3px 0}
+.lead{font-size:14px!important}.rbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}#repProg{flex:1 1 120px;height:6px;accent-color:var(--acc)}
+#repCh{position:relative;height:300px}#repCh svg{position:absolute;inset:0;width:100%;height:100%}
+table.rt td.n,table.rt th.n{text-align:right}
+</style>
+<div class="box"><h2>Resumen</h2><p class="lead" id="repLead"></p>
+ <ul>
+  <li><b>El suelo radiante cubre solo la calefacción:</b> con agua a 37–40 °C, salón, cocina, dormitorio y distribuidor se mantienen en confort en un día medio de enero sin encender los splits.</li>
+  <li><b>Mejor en continuo:</b> el mortero tarda horas en responder. Bajar la consigna a 17 °C por la noche deja la cocina y el distribuidor sin llegar a tiempo por la mañana y no ahorra; bajarla solo a 20 °C, sí llega.</li>
+  <li><b>En verano el suelo refrescante reduce el trabajo de los splits, pero no los sustituye en julio:</b> solo con suelo refrescante y ventilación nocturna, el salón está en confort el 63 % del tiempo y no pasa de 26,2 °C.</li>
+  <li><b>El uso recomendado</b> (suelo refrescante, sombra, ventilación nocturna y splits) reduce el consumo de julio un 63 % y el de junio a septiembre un 73 % frente a usar solo los splits.</li>
+  <li><b>La cochera y el altillo quedan fuera de confort:</b> de 9 a 15 °C en enero y cerca de 36 °C en julio.</li>
+ </ul>
+ <div class="scroll"><table class="rt" style="min-width:0" id="repTot"></table></div>
+</div>
+<div class="box"><h2>Costes energéticos mensuales</h2>
+ <p class="note" id="repNote"></p>
+ <div class="rbar"><button class="btn ghost" id="repRun">Recalcular el año con los ajustes actuales</button><progress id="repProg" max="1" value="0" hidden></progress><span class="note" id="repSt"></span></div>
+ <div id="repCh"><svg></svg></div>
+ <h3>Consumo con el uso recomendado</h3><div class="scroll"><table class="rt" style="min-width:0" id="repMon"></table></div>
+ <p class="note">Solo calefacción y refrigeración: no incluye agua caliente, cocina, iluminación ni electrodomésticos, ni los términos fijos de las facturas.</p>
+</div>
+<div class="box"><h2>Cómo funciona en invierno</h2>
+ <p>La vivienda ocupa la mitad de la planta baja y queda rodeada por la cochera, el altillo y las medianeras, que la protegen. Día medio de enero (14 / 3,3 °C).</p>
+ <ul>
+  <li><b>Temperatura casi igual a cualquier altura:</b> 0,3 °C entre tobillos y cabeza en el salón y 0,6 °C en la cocina; con solo splits serían 1,3 y 2,4 °C.</li>
+  <li><b>Aire en calma:</b> unos 0,05 m/s, frente a más de 0,9 m/s en la zona de descarga de un split.</li>
+  <li><b>Ventilar a las 8:00</b> baja el dormitorio a unos 14 °C durante unos minutos; a las 13:00, con menos tiempo y persianas bajadas de noche, no baja de 18 °C.</li>
+  <li><b>Impulsión a 35 °C:</b> basta en un día medio, con una recuperación más lenta tras ventilar.</li>
+  <li><b>Solo splits:</b> 11,2 kWh/día frente a 7,1 del suelo radiante.</li>
+  <li><b>Baño 2:</b> tiene su propio circuito. <b>Lavandería:</b> sin suelo radiante, solo recibe el calor de los tabiques.</li>
+ </ul>
+</div>
+<div class="box"><h2>Cómo funciona en verano</h2>
+ <p>Los huecos son pocos y el altillo hace de cámara entre la cubierta y las estancias. Día medio de julio (34,8 / 17,3 °C).</p>
+ <ul>
+  <li><b>Solo splits, sin protección solar ni ventilación:</b> 12,2 kWh/día en julio; el distribuidor llega a 27,8 °C.</li>
+  <li><b>Persianas y toldo del patio programados:</b> un 24 % menos de consumo. <b>Ventilación nocturna (0–8 h):</b> otro 34 % menos sobre lo anterior.</li>
+  <li><b>Suelo refrescante:</b> con agua a 17/20 °C baja unos 2 °C la temperatura del salón respecto a ventilar solo de noche, con 2,5 kWh/día.</li>
+  <li><b>Suelo refrescante y splits con lama horizontal:</b> 4,8 kWh/día y todas las estancias en confort.</li>
+  <li><b>Condensación:</b> la superficie se limita a 19 °C y una sonda de humedad debe subir la impulsión en días húmedos. El suelo refrescante no quita humedad; eso lo hacen los splits.</li>
+ </ul>
+</div>
+<div class="box"><h2>Guía de uso en invierno (noviembre a abril)</h2>
+ <div class="scroll"><table class="rt" style="min-width:520px"><tr><th>Hora</th><th>Calefacción</th><th>Splits</th><th>Ventanas y persianas</th></tr>
+  <tr><td>0:00–6:30</td><td>Suelo radiante a 20 °C</td><td>Apagados</td><td>Persianas bajadas</td></tr>
+  <tr><td>6:30–9:00</td><td>Suelo radiante a 21 °C</td><td>Apagados</td><td>Subir persianas a las 8:00</td></tr>
+  <tr><td>9:00–16:00</td><td>Suelo radiante a 20 °C</td><td>Apagados</td><td>Persianas subidas, aprovechar el sol</td></tr>
+  <tr><td>13:00–13:10</td><td>—</td><td>—</td><td>Ventilar 10 min, todas a la vez</td></tr>
+  <tr><td>16:00–23:30</td><td>Suelo radiante a 21 °C</td><td>Apagados</td><td>Bajar persianas a las 19:00</td></tr></table></div>
+ <ul>
+  <li><b>Suelo radiante:</b> 21 °C de consigna, 20 °C de noche, con impulsión a 37–40 °C según la temperatura exterior (curva climática).</li>
+  <li><b>Splits:</b> solo como apoyo para calentar rápido una estancia tras una ausencia.</li>
+  <li><b>Alfombras y muebles sin patas:</b> los mínimos sobre los circuitos, porque reducen el calor que sale.</li>
+  <li><b>ACS:</b> la misma bomba de calor da prioridad al depósito; conviene cargarlo a mediodía, con mejor temperatura exterior y producción fotovoltaica.</li>
+ </ul>
+</div>
+<div class="box"><h2>Guía de uso en verano (junio a septiembre)</h2>
+ <div class="scroll"><table class="rt" style="min-width:520px"><tr><th>Hora</th><th>Persianas y toldos</th><th>Ventanas</th><th>Splits</th></tr>
+  <tr><td>0:00–8:00</td><td>Subidas</td><td>Abiertas si fuera hace más fresco</td><td>Apagados</td></tr>
+  <tr><td>7:00–14:00</td><td>Dormitorio y distribuidor al 80 %</td><td>Cerrar a las 8:00</td><td>Apagados</td></tr>
+  <tr><td>12:00–21:00</td><td>Toldo del patio extendido</td><td>Cerradas</td><td>Apagados hasta las 14:00</td></tr>
+  <tr><td>13:00–22:00</td><td>Cocina al 80 % desde las 14:00</td><td>Cerradas</td><td>14:00–24:00 a 25 °C</td></tr>
+  <tr><td>22:00–24:00</td><td>Subir persianas</td><td>Cerradas hasta las 0:00</td><td>En estancias ocupadas</td></tr></table></div>
+ <ul>
+  <li><b>Suelo refrescante:</b> impulsión a 17 °C desde primera hora de la tarde, con control del punto de rocío y baños cerrados.</li>
+  <li><b>Splits:</b> modo frío a 25 °C, sonda en el mando, lama horizontal. Con 26 °C el consumo total baja un tercio.</li>
+  <li><b>Ventilación nocturna:</b> abrir a la vez dormitorio y cocina, los dos hacia el patio. La casa solo tiene la entrada en la fachada a la calle, así que la ventilación cruzada es limitada.</li>
+  <li><b>Altillo:</b> abrir de noche sus dos ventanas al patio rebaja el calor que pasa al techo de la vivienda.</li>
+ </ul>
+</div>
+<div class="box"><h2>Hipótesis y límites</h2>
+ <ul>
+  <li><b>Clima:</b> normales AEMET de Badajoz Aeropuerto 1981–2010, porque no se han buscado las de Cabeza del Buey, que está a mayor altitud; cada mes es un día tipo con su máxima y mínima medias, ponderando días soleados y nublados por las horas de sol. Las olas de calor o frío suben el gasto de esos meses.</li>
+  <li><b>Uso:</b> confort 6:30–9:00 y 16:00–23:30 en invierno (21 / 17 °C) y 14:00–24:00 en verano (25 °C; 26 °C en mínimo coste). Ganancias internas 4 W/m², infiltración 0,4 ren/h.</li>
+  <li><b>Estrategias:</b> <i>habitual</i>, suelo radiante a 40 °C de 6:30 a 9:00 y de 16:00 a 23:30, ventilar a las 8:00 15 min y en verano splits con lama abajo, sonda en la unidad, sin protección ni ventilación nocturna; <i>recomendado</i>, las guías de arriba; <i>mínimo coste</i>, suelo a 35 °C y 20,5 °C de consigna y en verano 26 °C con lama abajo y sonda en el mando.</li>
+  <li><b>Precios y aislamiento:</b> los de «Precios de la energía» y «Aislamiento» de la simulación. Los costes se actualizan al cambiar los precios; los consumos, al pulsar «Recalcular».</li>
+  <li><b>Límites:</b> modelo zonal por capas, no CFD; tendencias fiables, temperaturas ±1–2 °C, consumos ±20–30 %. Las cifras del texto son del cálculo de referencia del 27 de diciembre de 2026 con las calidades actuales.</li>
+ </ul>
+</div>
+</div>
+
+<script>/* visores sin almacenamiento local: se usa uno en memoria */(function(){var ok=false;try{ok=!!window.localStorage;if(ok)window.localStorage.getItem('x');}catch(e){ok=false;}if(!ok){var M={},S={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(M,k)?M[k]:null;},setItem:function(k,v){M[String(k)]=String(v);},removeItem:function(k){delete M[String(k)];},clear:function(){M={};},key:function(i){return Object.keys(M)[i]||null;}};Object.defineProperty(S,'length',{get:function(){return Object.keys(M).length;}});try{Object.defineProperty(window,'localStorage',{value:S,configurable:true});}catch(e){}}})();</script>
+<script>
+/* ===== Simulación zonal por capas sobre la geometría real ===== */
+const SIM=(()=>{
+const CP=1005,RHO=1.2,G=9.81,DT=20,REC=300,clamp=(x,a,b)=>x<a?a:x>b?b:x;
+function parseSched(s){const out=[];String(s||'').split(/[,;]+/).forEach(p=>{const m=p.trim().match(/^(\d{1,2})(?:[:.h](\d{2}))?\s*-\s*(\d{1,2})(?:[:.h](\d{2}))?$/);if(m){const a=+m[1]+(+m[2]||0)/60,b=+m[3]+(+m[4]||0)/60;if(b>a)out.push([a,b]);}});return out;}
+function textAt(tod,e,h0,h1){const a=e.tmin,b=e.tmax;if(tod>=h0&&tod<h1)return a+(b-a)*(1-Math.cos(Math.PI*(tod-h0)/(h1-h0)))/2;const x=((tod-h1)%24+24)%24;return b-(b-a)*(1-Math.cos(Math.PI*x/(24-h1+h0)))/2;}
+/* radiación sobre fachadas por orientación y sobre la cubierta (W/m²) */
+function solar(tod,ver,sun){const r0=ver?7.0:8.4,r1=ver?21.9:18.0,p=(tod-r0)/(r1-r0);if(p<=0||p>=1)return{N:0,S:0,E:0,O:0,H:0};
+ const k=sun?1:0.25,P=ver?{E:420,O:520,N:380,S:400,H:900}:{E:60,O:470,N:45,S:470,H:450},s=Math.sin(Math.PI*p),am=p<0.6?Math.sin(Math.PI*p/0.6):0.15*s,pm=p>0.4?Math.sin(Math.PI*(p-0.4)/0.6):0.15*s;   /* fachadas giradas: O = suroeste (calle), E = noreste, N = noroeste, S = sureste */
+ return{S:P.S*k*am,E:P.E*k*am,O:P.O*k*pm,N:P.N*k*(ver?pm:s),H:P.H*k*s};}
+const avg=(T,a,b)=>{let s=0;for(let k=a;k<=b;k++)s+=T[k];return s/(b-a+1);};
+const sink=(T,k,t)=>{while(k>0&&T[k-1]>t)k--;return k;},rise=(T,k,t)=>{while(k<T.length-1&&T[k+1]<t)k++;return k;};
+/* aire que entra en la capa «to» a Tin y sale por «from»; las capas intermedias se desplazan hacia «from» */
+function route(T,from,to,m,Tin,M){if(!(m>0))return;const a=k=>1-Math.exp(-m*DT/M[k]);if(from===to){T[to]+=(Tin-T[to])*a(to);return;}const s=from>to?1:-1;for(let k=from;k!==to;k-=s)T[k]+=(T[k-s]-T[k])*a(k);T[to]+=(Tin-T[to])*a(to);}
+/* vuelco convectivo: aire más frío encima de otro más caliente se mezcla con él en el acto */
+function adjust(T,M){for(let it=0;it<2*T.length;it++){let ch=false;for(let k=0;k<T.length-1;k++)if(T[k]>T[k+1]+0.01){const m=(M[k]*T[k]+M[k+1]*T[k+1])/(M[k]+M[k+1]);T[k]=m;T[k+1]=m;ch=true;}if(!ch)break;}}
+function Tz(get,N,h,z){const x=clamp(z/(h/N)-0.5,0,N-1),k=Math.min(N-2,Math.floor(x)),f=x-k;return get(k)*(1-f)+get(k+1)*f;}
+const ENT={h:2,m:1,d:0.4};
+function prep(cfg,geo){const E=cfg.env,U=geo.U;
+ return geo.zones.map((g,i)=>{const N=Math.max(6,Math.ceil(g.h/0.32)),dz=g.h/N,A=[],M=[];
+  for(let k=0;k<N;k++){const zm=(k+0.5)*dz,b=g.bands.find(q=>zm>=q.z0&&zm<q.z1)||g.bands[g.bands.length-1];A.push(b.A);M.push(RHO*b.A*dz);}
+  const kz=z=>clamp(Math.floor(z/dz),0,N-1),o=(cfg.zo||{})[g.n]||{},nU=Math.max(1,g.sps.length);
+  const radP=o.rad??(g.uf||0),radL=Math.max(0.4,g.rads.reduce((s,r)=>s+r.L,0)),spKw=o.sp??g.sps.reduce((s,u)=>s+u.kw,0);
+  const yu=g.sps.length?g.sps.reduce((s,u)=>s+u.y,0)/g.sps.length-g.y0:Math.min(g.h,2.7)-0.3;
+  const S=2*g.A+4*Math.sqrt(g.A)*g.h,w=A.map(a=>Math.sqrt(a)),ws=w.reduce((s,x)=>s+x,0);
+  const wins=geo.wins.map((w,wi)=>({...w,wi})).filter(w=>w.zi===i).map(w=>{const fl=(w.y0>=geo.FL1-0.2&&g.y0<geo.FL1-0.2)?kz(geo.FL1-g.y0+0.05):0;
+   return{...w,UA:E.uv*w.A,kb:kz(w.y0-g.y0+0.05),kt:kz(w.y1-g.y0-0.05),kf:Math.max(fl,kz(Math.max(0,w.y0-g.y0-0.6))),kfl:fl,glz:!w.door||w.A>3};});
+  return{g,N,dz,A,M,kz,radP,radL,spKw,Vs:spKw>0?spKw*190+150*nU:0,kI:kz(yu-0.2),kM:kz(Math.max(1.3,yu-0.9)),kD:kz(0.3),kS:kz(1.1),kR:kz(0.6),
+   UAf:g.env.UAf*E.uw/U.U,UAr:g.env.UAr*E.ur/U.Ur,UAs:g.env.UAs*E.uf/0.5,Cm:g.A*E.mass*1000,hk:w.map(x=>3.45*S*x/ws),wins,V:M.reduce((s,m)=>s+m,0)/RHO,fans:g.fans.length};});}
+function run(cfg,sc,geo){
+ const Z=prep(cfg,geo),R=Z.length,days=cfg.days,nRec=days*288+1,VER=cfg.season==='ver',sg=VER?-1:1,Tg=VER?20:13,h0=VER?6:7,h1=VER?17:15;
+ const sched=parseSched(cfg.use.sched),nvS=parseSched(cfg.use.nvs),E=cfg.env,X=cfg.ext,gg=geo.U.g;
+ /* persianas y toldos: programación por orientación y horario, o el estado actual de los deslizadores del modelo */
+ const SH=cfg.shd||{},md=SH.mode==='mod',ui=cfg._ui||{psn:0,tl:0},pf=SH.pf??0.15,af=SH.af??0.35,inS=(h,tod)=>h.some(p=>tod>=p[0]&&tod<p[1]);
+ const oriS={};for(const k of['N','S','E','O']){const q=(SH.ori||{})[k]||{};oriS[k]={p:(q.p||0)/100,h:parseSched(q.h)};}
+ const awS={p:((SH.aw||{}).p||0)/100,h:parseSched((SH.aw||{}).h)},ntS={p:((SH.night||{}).p||0)/100,h:parseSched((SH.night||{}).h)};let qsT=0;
+ const off=[];let tot=0;for(const z of Z){off.push(tot);tot+=z.N;}
+ const T0=VER?25:18,T=Z.map(z=>new Float64Array(z.N).fill(T0)),Tm=new Float64Array(R).fill(T0),Qr=new Float64Array(R),Tf=new Float64Array(R).fill(VER?24:21),Qs=new Float64Array(R),latch=new Uint8Array(R),runS=new Uint8Array(R);
+ const L=new Float32Array(nRec*tot),F=()=>new Float32Array(nRec*R),o={Qr:F(),Qs:F(),El:F(),mp:F(),jd:F(),ms:F(),kt:F(),fan:F()};
+ const nW=geo.wins.length,nC=geo.conns.length,ow=new Float32Array(nRec*nW),oc=new Float32Array(nRec*nC),cst=new Uint8Array(nRec*nC);
+ const Text=new Float32Array(nRec),comfA=new Uint8Array(nRec),setA=new Float32Array(nRec);
+ const wOpen=new Uint8Array(nW),wm=new Float64Array(nW),cOpen=new Uint8Array(nC),cm=new Float64Array(nC),dQ=new Float64Array(64);
+ const ev=cfg.ev.map(e=>({...e,ix:e.t==='w'?geo.wins.findIndex(w=>w.id===e.id):geo.conns.findIndex(c=>c.id===e.id)})).filter(e=>e.ix>=0);
+ const coDef=geo.conns.map(c=>((cfg.co||{})[c.id]??c.open)||(cfg.doorsOpen&&c.n.startsWith('Puerta')));
+ const mpA=new Float64Array(R),jdA=new Float64Array(R),msA=new Float64Array(R),ktA=new Float64Array(R),fanA=new Float64Array(R),elA=new Float64Array(R),qwA=new Float64Array(R);
+ const fanF=[0,0.6,0.8,1],fanE=[0,25,35,50],vtD=sc.vt==='2'?0.1:sc.vt==='1'?0.03:0,vtE=sc.vt==='2'?80:sc.vt==='1'?30:0,ent=ENT[sc.lv]??1;
+ let gas=0,el=0,hs=0;const gasR=new Float64Array(R),elR=new Float64Array(R);
+ for(let t=-86400;t<=days*86400;t+=DT){
+  const tod=((t/3600)%24+24)%24,day=Math.floor(t/86400)+1,Te=textAt(tod,X,h0,h1),I=solar(tod,VER,X.sun),Tsa=Te+0.6*I.H/20;
+  let per=null;for(const p of sched)if(tod>=p[0]&&tod<p[1]){per=p;break;}
+  const comf=!!per,since=per?(tod-per[0])*60:1e9,Ts=comf?cfg.use.tc:cfg.use.tr,nvOn=VER&&sc.nv&&nvS.some(p=>tod>=p[0]&&tod<p[1]);
+  wOpen.fill(0);for(let c=0;c<nC;c++)cOpen[c]=coDef[c]?1:0;
+  if(t>=0)for(const e of ev){if(!e.rep&&e.d!==day)continue;if(tod>=e.h&&tod<e.h+e.mi/60){if(e.t==='w')wOpen[e.ix]=1;else cOpen[e.ix]=coDef[e.ix]?0:1;}}
+  for(let r=0;r<R;r++){const z=Z[r],Tr=T[r],N=z.N,M=z.M;
+   if(nvOn)for(const w of z.wins)if(!w.door&&Te<avg(Tr,0,N-1)-1)wOpen[w.wi]=1;
+   let qw=0;if(z.radP>0){const A=z.radP,kw=z.g.ufg?9.9:6.7,To=0.5*Tm[r]+0.5*Tr[0],on=VER?sc.ref:sc.rad;   /* suelo radiante o refrescante: agua → losa → estancia (UNE-EN 1264) */
+    if(on){const v=VER?clamp((Tr[z.kR]-Ts+0.5)/1,0,1):clamp((Ts+0.3-Tr[z.kR])/0.8,0,1),Tw=VER?18.5:sc.tw-2.5;if(VER){if(Tf[r]>19.2)qw=Math.min(0,A*kw*(Tw-Tf[r])*v);}else qw=Math.max(0,A*kw*(Tw-Tf[r])*v);}
+    const qs=A*(Tf[r]>To?10.8:6.5)*(Tf[r]-To);Tf[r]+=(qw-qs)*DT/(A*1.0e5);Qr[r]=qs;}
+   let fan=0,m_s=0,Tj=0,k_t=z.kI,elw=0;
+   if(z.spKw>0&&sc.sm!=='off'){const T11=Tr[z.kS],d11=sg*(Ts-T11);let act;
+    if(sc.sm==='cont')act=true;else{if(comf&&(d11>sc.th||since<sc.ar))latch[r]=1;else if(!comf||(d11<=0.2&&since>=sc.ar))latch[r]=0;act=!!latch[r];}
+    const e=sg*(Ts-(sc.se==='u'?Tr[z.kI]:T11));if(e>0.3)runS[r]=1;else if(e<-1)runS[r]=0;
+    const qmax=z.spKw*1000*(VER?clamp(1-0.012*(Te-35),0.75,1.15):clamp(1+0.015*(Te-7),0.6,1.15)),qtar=act&&runS[r]?qmax*clamp(0.3+e/1.5,0.3,1):0;
+    Qs[r]+=(qtar-Qs[r])*DT/180;
+    if(Qs[r]>20){fan=sc.fan==='auto'?(e>1.5?3:e>0.5?2:1):+sc.fan;m_s=RHO*z.Vs*fanF[fan]/3600*(1+ent);Tj=Tr[z.kI]+sg*Qs[r]/(m_s*CP);
+     k_t=sc.lv==='h'?z.kI:sc.lv==='m'?z.kM:z.kD;let b=Math.round(Math.max(0,sg*(Tj-Tr[k_t]))/(6*fanF[fan]));
+     if(VER){if(sc.lv==='h')b=Math.round(b*0.5);k_t=Math.max(0,k_t-b);}else k_t=Math.min(z.kI,k_t+b);
+     const cop=VER?clamp(3.4*(1-0.025*(Te-35))*(1+0.02*(Tr[z.kI]-27)),1.5,7):clamp(4.2*(1+0.03*(Te-7))*(1-0.015*(Tr[z.kI]-20)),1.5,6);elw=Qs[r]/cop+fanE[fan]*Math.max(1,z.g.sps.length);}
+   }
+   const vt=z.fans&&vtD>0&&(comf||VER);if(vt)elw+=vtE*z.fans;
+   for(let k=0;k<N;k++)dQ[k]=0;let dm=z.UAf*(Te-Tm[r]);
+   for(let k=0;k<N;k++){const q=z.hk[k]*(Tm[r]-Tr[k]);dQ[k]+=q;dm-=q;}
+   dQ[N-1]+=z.UAr*(Tsa-Tr[N-1]);dQ[0]+=z.UAs*(Tg-Tr[0]);
+   for(const w of z.wins){let p=0,a=0;if(w.sh)p=md?ui.psn/100:Math.max(inS(oriS[w.ori].h,tod)?oriS[w.ori].p:0,inS(ntS.h,tod)?ntS.p:0);if(w.aw>=0)a=md?ui.tl/100:(inS(awS.h,tod)?awS.p:0);if(wOpen[w.wi])p=0;
+    const c=w.kt-w.kb+1,qw=w.A/(1/E.uv+0.17*p)*(Te-avg(Tr,w.kb,w.kt));dQ[w.kf]+=0.6*qw;for(let k=w.kb;k<=w.kt;k++)dQ[k]+=0.4*qw/c;   /* persiana bajada: +0,17 m²K/W */
+    if(w.glz){const qs=w.A*0.75*gg*(I[w.ori]||0)*(1-p*(1-pf))*(1-a*(1-af));dm+=0.7*qs;dQ[w.kfl]+=0.3*qs;if(t>=0)qsT+=qs*DT;}}
+   const qi=cfg.use.qi*z.g.A*(comf?1:0.6);dm+=0.5*qi+(Qr[r]>0?0.55:0.65)*Qr[r];dQ[0]+=(Qr[r]>0?0.45:0.35)*Qr[r];for(let k=0;k<N;k++)dQ[k]+=0.5*qi/N;
+   for(let k=0;k<N;k++)Tr[k]+=dQ[k]*DT/(M[k]*CP);Tm[r]+=dm*DT/z.Cm;
+   const Df=(fan?0.25*(1+ent)*(z.Vs*fanF[fan]/3600)*Math.min(z.g.h,2.8)/z.g.A:0)+(vt?vtD:0),Dr=0;
+   for(let k=0;k<N-1;k++){const D=1e-3+Df+Dr,mx=RHO*Math.min(z.A[k],z.A[k+1])*D/z.dz,f=1-Math.exp(-mx*DT*(1/M[k]+1/M[k+1])),te=(M[k]*Tr[k]+M[k+1]*Tr[k+1])/(M[k]+M[k+1]);Tr[k]+=(te-Tr[k])*f;Tr[k+1]+=(te-Tr[k+1])*f;}
+   let m_p=0,j=0;if(0){const qc=0.7*Qr[r];m_p=0.14*Math.cbrt(qc/1000)*z.radL;const Tp=Tr[0]+qc/(m_p*CP);j=rise(Tr,0,Tp);route(Tr,0,j,m_p,Tp,M);}
+   if(m_s>0)route(Tr,z.kI,k_t,m_s,Tj,M);
+   route(Tr,N-1,0,E.ach*z.V*RHO/3600*(1+0.1*X.wind),Te,M);
+   for(const w of z.wins){wm[w.wi]=0;if(!wOpen[w.wi])continue;const Ao=w.door?w.A*0.9:Math.min(w.A*0.5,1.5),H=w.y1-w.y0,tm=avg(Tr,w.kb,w.kt),m=RHO*(0.6*Ao/3*Math.sqrt(G*H*Math.max(0.5,Math.abs(tm-Te))/(tm+273))+0.025*Ao*X.wind);
+    if(Te<tm){route(Tr,w.kt,sink(Tr,w.kb,Te),m,Te,M);wm[w.wi]=m;}else{route(Tr,w.kb,rise(Tr,w.kt,Te),m,Te,M);wm[w.wi]=-m;}}
+   adjust(Tr,M);
+   mpA[r]=m_p;jdA[r]=j;msA[r]=m_s;ktA[r]=k_t;fanA[r]=fan;elA[r]=elw;qwA[r]=qw;
+   if(t>=0){{const g=qwA[r]>0?qwA[r]:-qwA[r]*(cfg.price.eff||3.8)/4.5;gas+=g*DT;gasR[r]+=g*DT;}el+=elw*DT;elR[r]+=elw*DT;if(fan)hs+=Qs[r]*DT;}
+  }
+  for(let c=0;c<nC;c++){cm[c]=0;if(!cOpen[c])continue;const C=geo.conns[c],za=Z[C.a],zb=Z[C.b],A=T[C.a],B=T[C.b],H=C.y1-C.y0,ky=(z,y)=>z.kz(y-z.g.y0);
+   const a0=ky(za,C.y0+0.02),a1=ky(za,C.y1-0.02),b0=ky(zb,C.y0+0.02),b1=ky(zb,C.y1-0.02),ta=avg(A,a0,a1),tb=avg(B,b0,b1),dT=ta-tb;
+   const m=RHO*(0.6/3*C.W*H*Math.sqrt(G*H*Math.abs(dT)/(Math.min(ta,tb)+273))+0.02*C.W),w=dT>=0,Wz=w?za:zb,Cz=w?zb:za,WT=w?A:B,CT=w?B:A;
+   const Tl=avg(CT,ky(Cz,C.y0+0.02),ky(Cz,C.y0+H/2)),Th=avg(WT,ky(Wz,C.y0+H/2),ky(Wz,C.y1-0.02));
+   route(WT,ky(Wz,C.y0+0.75*H),sink(WT,ky(Wz,C.y0+0.02),Tl),m,Tl,Wz.M);route(CT,ky(Cz,C.y0+0.25*H),rise(CT,ky(Cz,C.y0+0.75*H),Th),m,Th,Cz.M);
+   cm[c]=(w?1:-1)*m;}
+  for(let r=0;r<R;r++)adjust(T[r],Z[r].M);
+  if(t>=0&&t%REC===0){const i=t/REC;Text[i]=Te;comfA[i]=comf?1:0;setA[i]=Ts;
+   for(let r=0;r<R;r++){const b=i*R+r,base=i*tot+off[r];for(let k=0;k<Z[r].N;k++)L[base+k]=T[r][k];o.Qr[b]=Qr[r];o.Qs[b]=fanA[r]?sg*Qs[r]:0;o.El[b]=elA[r];o.mp[b]=mpA[r];o.jd[b]=jdA[r];o.ms[b]=msA[r];o.kt[b]=ktA[r];o.fan[b]=fanA[r];}
+   for(let w=0;w<nW;w++)ow[i*nW+w]=wm[w];for(let c=0;c<nC;c++){oc[i*nC+c]=cm[c];cst[i*nC+c]=cOpen[c];}}
+ }
+ return{nRec,R,Ns:Z.map(z=>z.N),hs_:Z.map(z=>z.g.h),off,tot,L,o,ow,oc,cst,nW,nC,Text,comf:comfA,set:setA,gas,el,hs,gasR,elR,vt:sc.vt,qs:qsT};
+}
+/* velocidad estimada del aire en zona ocupada (m/s) */
+function vOcc(g,res,r,i,lv){const b=i*res.R+r;let v=0.04+0.01*Math.max(0,res.o.Qr[b])/1500;
+ if(res.o.fan[b]>0){const V=res.o.ms[b]/RHO/(1+(ENT[lv]??1))/Math.max(1,g.sps.length),A0=0.06,U0=V/A0,x=lv==='h'?Math.sqrt(g.A)+0.6:lv==='m'?2.4:1.5;v=Math.max(v,1.4*U0*Math.sqrt(A0)/x);}
+ if(g.fans.length&&res.vt&&res.vt!=='off')v=Math.max(v,res.vt==='2'?0.25:0.12);
+ return v;}
+return{run,Tz,vOcc,parseSched,REC};
+})();
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=1)=>(Math.abs(x)<0.5*10**-d?0:Number(x)).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hhmm=h=>{const m=Math.round(h*60);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+let P=null,GEO=null;try{P=parent&&parent!==window?parent.RC24CLIMA:null;if(P)GEO=P.geo();}catch(e){P=null;}
+if(!GEO){const m=$('msg');m.style.display='block';m.textContent='Este módulo se abre desde la pestaña «Clima interior» del modelo: necesita su geometría para calcular.';throw new Error('sin geometría');}
+const ZN=GEO.zones.map(z=>z.n);
+const idW=(zone,word,ori)=>(GEO.wins.find(w=>ZN[w.zi]===zone&&w.n.includes(word)&&(!ori||w.ori===ori))||GEO.wins.find(w=>ZN[w.zi]===zone)||{}).id;
+const idC=(part)=>(GEO.conns.find(c=>c.n.includes(part))||{}).id;
+/* ===== Valores de ejemplo ===== */
+const SHD={inv:()=>({mode:'prog',pf:0.15,af:0.35,ori:{N:{p:0,h:''},S:{p:0,h:''},E:{p:0,h:''},O:{p:0,h:''}},aw:{p:0,h:''},night:{p:100,h:'0:00-8:00, 19:00-24:00'}}),
+ ver:()=>({mode:'prog',pf:0.15,af:0.35,ori:{N:{p:80,h:'14:00-22:00'},S:{p:0,h:''},E:{p:80,h:'7:00-14:00'},O:{p:0,h:''}},aw:{p:100,h:'12:00-21:00'},night:{p:0,h:'0:00-8:00'}})};
+const DEF=()=>({shd:SHD.inv(),season:'inv',store:{},days:3,ext:{tmin:3,tmax:13,wind:2,sun:true},env:{src:'mod',uw:+GEO.U.U.toFixed(2),ur:+GEO.U.Ur.toFixed(2),uf:0.5,uv:+GEO.U.Uw.toFixed(2),ach:0.4,mass:165},
+ use:{sched:'6:30-9:00, 16:00-23:30',tc:21,tr:17,qi:4,sh:0,nvs:'0:00-8:00'},price:{gas:0.17,eff:3.8,el:0.17},doorsOpen:false,zo:{},co:{},
+ scen:[{n:'Solo suelo radiante',rad:true,tw:40,sm:'off',th:1,ar:60,fan:'auto',lv:'d',se:'u',nv:false,vt:'off'},{n:'Suelo radiante + splits de apoyo',rad:true,tw:40,sm:'apo',th:1,ar:60,fan:'auto',lv:'d',se:'m',nv:false,vt:'off'}],
+ ev:[{t:'w',id:idW('Cocina','ventana'),d:1,h:8,mi:15,rep:true},{t:'w',id:idW('Dormitorio','ventana'),d:1,h:8.25,mi:10,rep:true},{t:'c',id:idC('Dormitorio – Distribuidor'),d:1,h:22,mi:60,rep:true}].filter(e=>e.id)});
+const DEFV=()=>({shd:SHD.ver(),ext:{tmin:19,tmax:36,wind:2,sun:true},use:{sched:'14:00-24:00',tc:25,tr:28,qi:4,sh:70,nvs:'0:00-8:00'},
+ scen:[{n:'Solo splits, lama hacia abajo',ref:false,rad:false,tw:55,sm:'cont',th:1,ar:0,fan:'1',lv:'d',se:'u',nv:false,vt:'off'},{n:'Suelo refrescante + splits + ventilación nocturna',ref:true,rad:false,tw:55,sm:'cont',th:1,ar:0,fan:'auto',lv:'h',se:'m',nv:true,vt:'1'}],
+ ev:[{t:'c',id:idC('Dormitorio – Distribuidor'),d:1,h:23,mi:60,rep:true}].filter(e=>e.id)});
+const EXTS={inv:[['dic','Diciembre típico',{tmin:3,tmax:13,wind:2,sun:true}],['frio','Ola de frío',{tmin:-2,tmax:8,wind:3,sun:true}],['nub','Nublado y ventoso',{tmin:6,tmax:11,wind:5,sun:false}]],
+ ver:[['jul','Julio típico',{tmin:19,tmax:36,wind:2,sun:true}],['ola','Ola de calor',{tmin:23,tmax:42,wind:1,sun:true}],['sua','Verano suave',{tmin:16,tmax:30,wind:3,sun:true}]]};
+const ENV={mod:{uw:+GEO.U.U.toFixed(2),ur:+GEO.U.Ur.toFixed(2),uf:0.5,uv:+GEO.U.Uw.toFixed(2),ach:0.4},cte:{uw:0.38,ur:0.33,uf:0.45,uv:1.8,ach:0.4},viejo:{uw:1.4,ur:1.2,uf:1.0,uv:3.3,ach:0.9},pasiva:{uw:0.18,ur:0.15,uf:0.2,uv:0.9,ach:0.15}};
+const SPRE={inv:[['rad','Solo suelo radiante',{rad:true,tw:40,sm:'off',vt:'off'}],['spl','Solo splits',{rad:false,sm:'cont',fan:'auto',lv:'d',se:'u',vt:'off'}],['apo','Suelo radiante + splits de apoyo',{rad:true,tw:40,sm:'apo',th:1,ar:60,fan:'auto',lv:'d',se:'m',vt:'off'}],['baja','Suelo a 35 °C + splits',{rad:true,tw:35,sm:'apo',th:0.5,ar:90,fan:'auto',lv:'d',se:'m',vt:'off'}],['vtw','Suelo radiante + ventilador de techo',{rad:true,tw:40,sm:'off',vt:'1'}]],
+ ver:[['ref','Suelo refrescante + splits + ventilación nocturna',{ref:true,rad:false,sm:'cont',fan:'auto',lv:'h',se:'m',nv:true,vt:'off'}],['rso','Solo suelo refrescante + ventilación nocturna',{ref:true,rad:false,sm:'off',nv:true,vt:'off'}],['vd','Splits, lama abajo',{rad:false,sm:'cont',fan:'1',lv:'d',se:'u',nv:false,vt:'off'}],['vh','Splits, lama horizontal',{rad:false,sm:'cont',fan:'auto',lv:'h',se:'m',nv:false,vt:'off'}],['vn','Solo ventilación nocturna',{rad:false,sm:'off',nv:true,vt:'off'}],['vhn','Lama horizontal + ventilación nocturna + ventiladores',{rad:false,sm:'cont',fan:'auto',lv:'h',se:'m',nv:true,vt:'1'}]]};
+let cfg;try{cfg=JSON.parse(localStorage.getItem('rc24-clima3')||'null');}catch(e){}
+if(!cfg||!cfg.scen||!cfg.env)cfg=DEF();
+if(!cfg.shd)cfg.shd=SHD[cfg.season==='ver'?'ver':'inv']();
+/* aislamiento: por defecto sigue siempre las calidades del modelo (se leen cada vez que se abre) */
+if(!cfg.env.src)cfg.env.src='mod';
+const syncEnv=()=>{if(cfg.env.src==='mod')Object.assign(cfg.env,{uw:+GEO.U.U.toFixed(2),ur:+GEO.U.Ur.toFixed(2),uf:0.5,uv:+GEO.U.Uw.toFixed(2)});};syncEnv();
+const isV=()=>cfg.season==='ver',save=()=>{try{localStorage.setItem('rc24-clima3',JSON.stringify(cfg));}catch(e){}};
+cfg.ev=cfg.ev.filter(e=>(e.t==='w'?GEO.wins:GEO.conns).some(q=>q.id===e.id));
+let repBusy=false,RES=[null,null],fi=0,playing=false,selR=0,vs=0,built=false;
+/* ===== Escala de color ===== */
+const STOPS=[[14,[43,89,195]],[17,[56,163,209]],[19.5,[76,195,154]],[21.5,[216,213,74]],[23.5,[240,140,58]],[26,[214,60,47]]];
+const TOFF=()=>isV()?6:0;
+function trgb(T){T-=TOFF();if(T<=14)return STOPS[0][1];for(let i=1;i<STOPS.length;i++)if(T<=STOPS[i][0]){const[a,ca]=STOPS[i-1],[b,cb]=STOPS[i],f=(T-a)/(b-a);return ca.map((c,j)=>c+(cb[j]-c)*f);}return STOPS[5][1];}
+$('legBar').style.background='linear-gradient(90deg,'+STOPS.map(([t,c])=>`rgb(${c.map(Math.round)}) ${((t-14)/12*100).toFixed(0)}%`).join(',')+')';
+const legAx=()=>{$('leg0').textContent=(14+TOFF())+' °C';$('leg1').textContent=(26+TOFF())+' °C';};
+/* ===== Controles ===== */
+const getP=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],cfg);
+function setP(p,v){const ks=p.split('.');let o=cfg;for(let i=0;i<ks.length-1;i++){if(o[ks[i]]==null)o[ks[i]]={};o=o[ks[i]];}o[ks[ks.length-1]]=v;}
+function fillStatic(){const ep=$('envPre');if(ep)ep.value=['mod','cte','viejo','pasiva'].includes(cfg.env.src)?cfg.env.src:'';document.querySelectorAll('[data-p]').forEach(el=>{if(el.closest('#scen,#evs,#ztab,#ctab'))return;const v=getP(el.dataset.p);if(el.type==='checkbox')el.checked=!!v;else el.value=v??'';});}
+function renderScen(){const V=isV();$('scen').innerHTML=cfg.scen.map((s,i)=>{const L='AB'[i],p=`scen.${i}.`,sel=(k,opts)=>`<select data-p="${p}${k}">${opts.map(([v,t])=>`<option value="${v}"${String(s[k])===v?' selected':''}>${t}</option>`).join('')}</select>`;
+ return`<div class="card ${L}"><div class="f"><b>Escenario ${L}</b><select data-pre="${i}"><option value="">Aplicar ajuste…</option>${SPRE[cfg.season].map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></div>
+ <div class="f"><label>Nombre</label><input type="text" data-p="${p}n" value="${esc(s.n)}"></div>
+ <div class="f onlyI"><label><input type="checkbox" data-p="${p}rad"${s.rad?' checked':''}> Suelo radiante</label><span></span></div>
+ <div class="f onlyI"><label>Impulsión de la aerotermia, °C</label><input type="number" step="5" data-p="${p}tw" value="${s.tw}"></div>
+ <div class="f"><label>Splits</label>${sel('sm',V?[['off','Apagados'],['apo','Solo si hace falta'],['cont','Refrigeración continua']]:[['off','Apagados'],['apo','Apoyo'],['cont','Calefacción continua']])}</div>
+ <div class="f"><label>${V?'Arrancar si sobran, °C':'Apoyo si faltan, °C'}</label><input type="number" step="0.5" data-p="${p}th" value="${s.th}"></div>
+ <div class="f onlyI"><label>Arranque con split, min</label><input type="number" step="15" data-p="${p}ar" value="${s.ar}"></div>
+ <div class="f"><label>Ventilador del split</label>${sel('fan',[['auto','Automático'],['1','Bajo'],['2','Medio'],['3','Alto']])}</div>
+ <div class="f"><label>Lama</label>${sel('lv',[['h','Horizontal'],['m','45°'],['d','Hacia abajo']])}</div>
+ <div class="f"><label>Sonda del split</label>${sel('se',[['u','En la unidad'],['m','En el mando (1,1 m)']])}</div>
+ <div class="f"><label>Ventilador de techo del salón</label>${sel('vt',[['off','Apagados'],['1','Velocidad baja'],['2','Velocidad alta']])}</div>
+ <div class="f onlyV"><label><input type="checkbox" data-p="${p}nv"${s.nv?' checked':''}> Ventilación nocturna</label><span></span></div>
+ <div class="f onlyV"><label><input type="checkbox" data-p="${p}ref"${s.ref?' checked':''}> Suelo refrescante (17/20 °C)</label><span></span></div></div>`;}).join('');}
+const optsOf=(list,sel)=>list.map(q=>`<option value="${q.id}"${q.id===sel?' selected':''}>${esc(q.n)}</option>`).join('');
+function renderEv(){$('evs').innerHTML=cfg.ev.map((e,i)=>`<div class="ev"><select data-p="ev.${i}.t" data-s="ev"><option value="w"${e.t==='w'?' selected':''}>Ventana</option><option value="c"${e.t==='c'?' selected':''}>Puerta o paso</option></select><select data-p="ev.${i}.id">${optsOf(e.t==='w'?GEO.wins:GEO.conns,e.id)}</select><button class="x" data-del="${i}" aria-label="Quitar">×</button>
+ <div class="r2"><span>Día</span><input type="number" min="1" max="7" data-p="ev.${i}.d" value="${e.d}"><input type="time" data-p="ev.${i}.h" value="${hhmm(e.h)}"><input type="number" min="1" step="5" data-p="ev.${i}.mi" value="${e.mi}"><span>min</span><label><input type="checkbox" data-p="ev.${i}.rep"${e.rep?' checked':''}> Diario</label></div></div>`).join('')||'<p class="note">Sin aperturas.</p>';}
+function renderTabs(){const U=cfg.env;
+ $('ztab').innerHTML='<tr><th>Zona</th><th>Planta</th><th>Suelo, m²</th><th>Altura, m</th><th>Huecos, m²</th><th>U·A, W/K</th><th>Suelo radiante, m²</th><th>Splits, kW</th></tr>'+GEO.zones.map((z,i)=>{const o=cfg.zo[z.n]||{},hw=GEO.wins.filter(w=>w.zi===i).reduce((s,w)=>s+w.A,0),ua=z.env.UAf*U.uw/GEO.U.U+z.env.UAr*U.ur/GEO.U.Ur+z.env.UAs*U.uf/0.5+hw*U.uv;
+  return`<tr><td>${esc(z.n)}</td><td>${/altillo/.test(z.n)?'Baja y altillo':'Baja'}</td><td class="n">${fmt(z.A,1)}</td><td class="n">${fmt(z.h,2)}</td><td class="n">${fmt(hw,1)}</td><td class="n">${fmt(ua,0)}</td>
+  <td><input type="number" min="0" step="0.5" data-p="zo.${z.n}.rad" data-z value="${o.rad??+(z.uf||0).toFixed(1)}"></td><td><input type="number" min="0" step="0.5" data-p="zo.${z.n}.sp" data-z value="${o.sp??z.sps.reduce((s,u)=>s+u.kw,0)}"></td></tr>`;}).join('');
+ $('ctab').innerHTML='<tr><th>Puerta o paso</th><th>Ancho, m</th><th>Cotas, m</th><th>Abierto normalmente</th></tr>'+GEO.conns.map(c=>`<tr><td>${esc(c.n)}</td><td class="n">${fmt(c.W,2)}</td><td class="n">${fmt(c.y0,2)}–${fmt(c.y1,2)}</td><td style="text-align:center"><input type="checkbox" data-p="co.${c.id}"${(cfg.co[c.id]??c.open)?' checked':''}></td></tr>`).join('');
+ $('rsel').innerHTML=GEO.zones.map((z,i)=>`<option value="${i}"${i===selR?' selected':''}>${esc(z.n)}</option>`).join('');}
+function renderShd(){const ON={N:'noroeste (patio)',S:'sureste',E:'noreste (patio)',O:'suroeste (calle)'},nSh=GEO.wins.filter(w=>w.sh).length,nAw=GEO.wins.filter(w=>w.aw>=0).length,row=(t,k)=>`<tr><td>${t}</td><td><input type="number" min="0" max="100" step="10" data-p="shd.${k}.p"></td><td><input type="text" data-p="shd.${k}.h" placeholder="sin horario"></td></tr>`;
+ $('shd').innerHTML=`<div class="f"><label>Origen</label><select data-p="shd.mode"><option value="prog">Programación propia</option><option value="mod">Como están ahora en el modelo</option></select></div>
+ <p class="note">Persianas en ${nSh} huecos del modelo; toldo del patio sobre ${nAw}. Una ventana que se abre sube su persiana. La persiana bajada corta el sol y añade 0,17 m²K/W de aislamiento al hueco; el toldo solo corta el sol.</p>
+ <p class="note onlyMod" id="shdMod"></p>
+ <div class="onlyProg scroll"><table class="rt" style="min-width:0"><tr><th></th><th>Bajada / extendido, %</th><th>Horario</th></tr>${['E','S','O','N'].map(k=>row('Persianas '+ON[k],'ori.'+k)).join('')}${row('Persianas de noche (todas)','night')}${row('Toldos','aw')}</table></div>
+ <div class="f"><label>Factor solar con persiana bajada</label><input type="number" step="0.05" min="0" max="1" data-p="shd.pf"></div>
+ <div class="f"><label>Factor solar con toldo extendido</label><input type="number" step="0.05" min="0" max="1" data-p="shd.af"></div>`;}
+function shdMode(){document.body.classList.toggle('shdMod',cfg.shd.mode==='mod');const u=cfg._ui||{};const m=$('shdMod');if(m)m.textContent=`Persianas bajadas ${Math.round(u.psn||0)} % y toldos extendidos ${Math.round(u.tl||0)} %, según los deslizadores del panel izquierdo del modelo, todo el día. Al moverlos se recalcula.`;}
+function renderAll(){renderShd();document.body.classList.toggle('isV',isV());document.querySelectorAll('#season button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.se===cfg.season));
+ $('extPre').innerHTML='<option value="">Personalizado</option>'+EXTS[cfg.season].map(([k,t])=>`<option value="${k}">${t}</option>`).join('');legAx();fillStatic();shdMode();renderScen();renderEv();renderTabs();}
+let tmr=0;function onCfg(){if(cfg._scn&&!cfg._dirty){cfg._dirty=true;try{scnRender();}catch(e){}}save();clearTimeout(tmr);tmr=setTimeout(compute,250);}
+function setSeason(se){if(se===cfg.season)return;cfg.store[cfg.season]={ext:cfg.ext,use:cfg.use,scen:cfg.scen,ev:cfg.ev,shd:cfg.shd};const d=DEF(),nx=cfg.store[se]||(se==='ver'?DEFV():{ext:d.ext,use:d.use,scen:d.scen,ev:d.ev,shd:d.shd});if(!nx.shd)nx.shd=SHD[se]();
+ Object.assign(cfg,JSON.parse(JSON.stringify(nx)));cfg.season=se;renderAll();onCfg();}
+document.querySelectorAll('#season button').forEach(b=>b.onclick=()=>setSeason(b.dataset.se));
+document.querySelectorAll('#vsel button').forEach(b=>b.onclick=()=>{vs=+b.dataset.v;document.querySelectorAll('#vsel button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+document.addEventListener('change',e=>{const el=e.target;
+ if(el.id==='extPre'){const x=EXTS[cfg.season].find(q=>q[0]===el.value);if(x){Object.assign(cfg.ext,x[2]);fillStatic();onCfg();}return;}
+ if(el.id==='envPre'){cfg.env.src=el.value||'custom';if(ENV[el.value]){Object.assign(cfg.env,ENV[el.value]);syncEnv();}fillStatic();renderTabs();onCfg();return;}
+ if(el.dataset.pre!=null){const x=SPRE[cfg.season].find(q=>q[0]===el.value);if(x){const sc=cfg.scen[+el.dataset.pre];Object.assign(sc,x[2]);sc.n=x[1];renderScen();setNames();onCfg();}return;}
+ if(el.id==='rsel'){selR=+el.value;drawCharts();return;}
+ const p=el.dataset.p;if(!p)return;let v;
+ if(el.type==='checkbox')v=el.checked;else if(el.type==='time'){const[a,b]=el.value.split(':');v=(+a||0)+(+b||0)/60;}
+ else if(el.type==='number'||el.dataset.num!=null){v=parseFloat(el.value);if(!isFinite(v))return;}else v=el.value;
+ setP(p,v);if(/^ev\.\d+\.t$/.test(p)){const e=cfg.ev[+p.split('.')[1]];e.id=(v==='w'?GEO.wins:GEO.conns)[0].id;renderEv();}
+ if(p==='shd.mode')shdMode();if(/^scen\.\d+\.n$/.test(p))setNames();if(/^env\.u[wrfv]$/.test(p)){cfg.env.src='custom';fillStatic();}if(p.startsWith('env.'))renderTabs();if(p==='days')fi=Math.min(fi,cfg.days*288);if(p.startsWith('price.')&&!$('repW').hidden)drawRep();onCfg();});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-add],[data-del]');if(!a)return;
+ if(a.dataset.add){const t=a.dataset.add,list=t==='w'?GEO.wins.filter(w=>w.zi===selR):GEO.conns.filter(c=>c.a===selR||c.b===selR);cfg.ev.push({t,id:(list[0]||(t==='w'?GEO.wins:GEO.conns)[0]).id,d:1,h:12,mi:t==='w'?15:30,rep:true});}
+ else cfg.ev.splice(+a.dataset.del,1);renderEv();onCfg();});
+$('reset').onclick=()=>{cfg=DEF();syncEnv();try{scnRender();}catch(e){}selR=0;renderAll();onCfg();};
+$('close').onclick=()=>{try{parent.postMessage({rc24clima:'close'},'*');}catch(e){}};
+function setNames(){$('hnA').textContent='A · '+cfg.scen[0].n;$('hnB').textContent='B · '+cfg.scen[1].n;document.querySelector('#vsel [data-v="0"]').title=cfg.scen[0].n;document.querySelector('#vsel [data-v="1"]').title=cfg.scen[1].n;}
+/* ===== Cálculo ===== */
+function compute(){try{cfg._ui=P.ui();}catch(e){}shdMode();const t0=performance.now();$('calc').textContent='Calculando…';
+ setTimeout(()=>{try{RES=[SIM.run(cfg,cfg.scen[0],GEO),SIM.run(cfg,cfg.scen[1],GEO)];}catch(err){$('calc').textContent='Error en el cálculo: '+err.message;console.error(err);return;}
+  $('tl').max=RES[0].nRec-1;fi=Math.min(fi,RES[0].nRec-1);$('tl').value=Math.round(fi);$('calc').textContent=`Calculado en ${Math.round(performance.now()-t0)} ms`;
+  if(!built){try{P.build(RES[0].Ns);built=true;}catch(e){console.error(e);}}
+  setNames();drawCharts();clock();},20);}
+/* ===== Gráficas ===== */
+const Lz=(res,i,r,k)=>res.L[i*res.tot+res.off[r]+k];
+function drawHeat(id,res){const box=$(id),cv=box.querySelector('canvas'),W=box.clientWidth,H=box.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W)return;cv.width=W*dpr;cv.height=H*dpr;
+ const c=cv.getContext('2d');c.scale(dpr,dpr);const n=res.nRec,r=selR,N=res.Ns[r],off=document.createElement('canvas');off.width=n;off.height=N;const oc=off.getContext('2d'),im=oc.createImageData(n,N);
+ for(let i=0;i<n;i++)for(let k=0;k<N;k++){const rgb=trgb(Lz(res,i,r,k)),q=((N-1-k)*n+i)*4;im.data[q]=rgb[0];im.data[q+1]=rgb[1];im.data[q+2]=rgb[2];im.data[q+3]=255;}
+ oc.putImageData(im,0,0);const ph=H-22;c.imageSmoothingEnabled=true;c.drawImage(off,0,0,n,N,0,0,W,ph);
+ const zw=GEO.wins.map((w,i)=>w.zi===r?i:-1).filter(i=>i>=0),zc=GEO.conns.map((q,i)=>q.a===r||q.b===r?i:-1).filter(i=>i>=0),cd=GEO.conns.map(q=>(cfg.co[q.id]??q.open));
+ for(let i=0;i<n;i++){const x=i/(n-1)*W,w=Math.max(1.5,W/(n-1));if(res.comf[i]){c.fillStyle='#c9c4ba';c.fillRect(x,ph+1,w,4);}
+  if(zw.some(j=>res.ow[i*res.nW+j]!==0)){c.fillStyle='#1f6fd1';c.fillRect(x,ph+6,w,5);}else if(zc.some(j=>res.cst[i*res.nC+j]!==(cd[j]?1:0))){c.fillStyle='#8a5a2b';c.fillRect(x,ph+6,w,5);}}
+ c.fillStyle='#5f6670';c.font='10.5px system-ui';const days=cfg.days;for(let d=0;d<=days;d++){const x=d/days*W;c.fillRect(x,0,1,ph);if(d<days)c.fillText('Día '+(d+1),x+3,H-1);}
+ if(days<=2)for(let h=6;h<days*24;h+=6)if(h%24){const x=h/(days*24)*W;c.fillStyle='rgba(255,255,255,.5)';c.fillRect(x,0,1,ph);c.fillStyle='#5f6670';c.fillText(String(h%24).padStart(2,'0')+'h',x+2,H-1);}
+ c.fillStyle='rgba(255,255,255,.9)';c.fillText('techo '+fmt(GEO.zones[r].h,2)+' m',4,12);c.fillText('suelo',4,ph-4);}
+function drawLine(){const box=$('lc'),svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!RES[0]||!W)return;const r=selR,z=GEO.zones[r],n=RES[0].nRec,st=Math.max(1,Math.floor(n/600)),N=RES[0].Ns[r];
+ const ser=[];RES.forEach((res,s)=>{for(const y of[1.1,0.1]){const a=[];for(let i=0;i<n;i+=st)a.push(SIM.Tz(k=>Lz(res,i,r,k),N,z.h,y));ser.push({a,c:s?'var(--B)':'var(--A)',d:y<1?'5 4':'',w:y<1?1.5:2.2});}});
+ const te=[],sp=[];for(let i=0;i<n;i+=st){te.push(RES[0].Text[i]);sp.push(RES[0].set[i]);}ser.push({a:te,c:'#9aa0a6',d:'',w:1.5});ser.push({a:sp,c:'#2f6b4a',d:'2 3',w:1.3});
+ let lo=1e9,hi=-1e9;ser.forEach(s=>s.a.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v);}));lo=Math.floor(lo-0.5);hi=Math.ceil(hi+0.5);
+ const pl=34,pb=18,X=i=>pl+i/(n-1)*(W-pl-6),Y=v=>6+(hi-v)/(hi-lo)*(H-pb-6);let g='';const tk=Math.max(1,Math.round((hi-lo)/6));
+ for(let v=lo;v<=hi;v+=tk)g+=`<line x1="${pl}" x2="${W-6}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e2da"/><text x="${pl-4}" y="${Y(v)+3.5}" font-size="10.5" text-anchor="end" fill="#5f6670">${v}°</text>`;
+ for(let d=0;d<cfg.days;d++)g+=`<text x="${X(d*288)+3}" y="${H-4}" font-size="10.5" fill="#5f6670">Día ${d+1}</text><line x1="${X(d*288)}" x2="${X(d*288)}" y1="6" y2="${H-pb}" stroke="#e6e2da"/>`;
+ for(const s of ser)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="${s.w}" stroke-dasharray="${s.d}" stroke-linejoin="round" points="${s.a.map((v,j)=>X(j*st).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g+`<line id="lph" y1="6" y2="${H-pb}" stroke="#111" stroke-width="1.5"/>`;box._X=X;box._pl=pl;phMove();}
+function drawCharts(){if(!RES[0])return;$('rsel').value=selR;drawHeat('hmA',RES[0]);drawHeat('hmB',RES[1]);drawLine();kpis();}
+function phMove(){if(!RES[0])return;const p=fi/(RES[0].nRec-1);document.querySelectorAll('.hm .ph').forEach(e=>e.style.left=`calc(${(p*100).toFixed(3)}% - 1px)`);const l=document.getElementById('lph'),X=$('lc')._X;if(l&&X){l.setAttribute('x1',X(fi));l.setAttribute('x2',X(fi));}}
+function seekFrom(e,el,pl=0){const b=el.getBoundingClientRect(),x=(e.clientX-b.left-pl)/(b.width-pl-(pl?6:0));fi=Math.max(0,Math.min(1,x))*(RES[0].nRec-1);$('tl').value=Math.round(fi);clock();}
+$('hmA').onclick=e=>seekFrom(e,$('hmA'));$('hmB').onclick=e=>seekFrom(e,$('hmB'));$('lc').onclick=e=>seekFrom(e,$('lc'),$('lc')._pl);
+new ResizeObserver(()=>drawCharts()).observe($('lc'));
+/* ===== Resultados ===== */
+function stats(res,si,r){const z=GEO.zones[r],N=res.Ns[r],n=res.nRec,V=isV(),tc=cfg.use.tc,vl=V?0.19:0.16,lv=cfg.scen[si].lv;let c=0,ok=0,gs=0,gmax=0,g3=0,vmax=0,vbad=0,cf=0,hot=0,fmin=99;const reach=[];let start=-1,got=false;
+ for(let i=0;i<n;i++){const g=k=>Lz(res,i,r,k),t01=SIM.Tz(g,N,z.h,0.1),t11=SIM.Tz(g,N,z.h,1.1),gr=t11-t01;if(t11>27)hot++;
+  if(res.comf[i]){if(start<0){start=i;got=false;}if(!got&&(V?t11<=tc+0.5:t11>=tc-0.5)){got=true;reach.push((i-start)*5);}
+   c++;if(V?t11<=tc+1:t11>=tc-1)ok++;gs+=gr;gmax=Math.max(gmax,gr);if(gr>3)g3++;fmin=Math.min(fmin,t01);const v=SIM.vOcc(z,res,r,i,lv);vmax=Math.max(vmax,v);if(v>vl)vbad++;cf+=g(N-1)-g(0);}
+  else{if(start>=0&&!got)reach.push(null);start=-1;}}
+ const rr=reach.filter(x=>x!=null);return{hot:hot*5/60,fmin,ok:c?ok/c*100:0,gm:c?gs/c:0,gmax,g3:g3*5/60,vmax,vbad:vbad*5/60,cf:c?cf/c:0,reach:rr.length?rr.reduce((a,b)=>a+b,0)/rr.length:null,miss:reach.length-rr.length};}
+function kpis(){if(!RES[0])return;const Pp=cfg.price,r=selR,S=RES.map((res,i)=>stats(res,i,r)),V=isV(),vl=V?0.19:0.16;
+ const e=RES.map(res=>{const g=res.gas/3.6e6/Pp.eff,el=res.el/3.6e6;return{g,el,c:g*Pp.gas+el*Pp.el,gr:res.gasR[r]/3.6e6/Pp.eff,er:res.elR[r]/3.6e6};});
+ const row=(t,f)=>`<tr><td>${t}</td>${[0,1].map(i=>`<td>${f(i)}</td>`).join('')}</tr>`,mk=(bad,txt)=>`<span class="${bad?'bad':'ok'}">${txt}</span>`;
+ $('kpi').innerHTML=`<table class="k"><tr><th></th><th style="color:var(--A)">A</th><th style="color:var(--B)">B</th></tr>
+ <tr class="h"><td colspan="3">Toda la vivienda · ${cfg.days} ${cfg.days>1?'días':'día'}</td></tr>
+ ${V?'':row('Electricidad de la aerotermia, kWh',i=>fmt(e[i].g,0))}${row('Electricidad (splits y ventiladores), kWh',i=>fmt(e[i].el,0))}${row(V?'Frío aportado por splits, kWh':'Calor aportado por splits, kWh',i=>fmt(RES[i].hs/3.6e6,0))}
+ ${row('Ganancia solar por huecos, kWh',i=>fmt(RES[i].qs/3.6e6,0))}${row('Coste de energía, €',i=>fmt(e[i].c,2))}
+ <tr class="h"><td colspan="3">${esc(GEO.zones[r].n)}</td></tr>
+ ${row('Consumo de la estancia, kWh',i=>fmt(e[i].gr+e[i].er,1))}
+ ${row(V?'Confort a 1,1 m (≤ consigna + 1)':'Confort a 1,1 m (≥ consigna − 1)',i=>mk(S[i].ok<90,fmt(S[i].ok,0)+' %'))}
+ ${V?row('Horas por encima de 27 °C a 1,1 m',i=>mk(S[i].hot>0,fmt(S[i].hot,1)+' h'))+row('Temperatura mínima a 0,1 m',i=>mk(S[i].fmin<22,fmt(S[i].fmin,1)+' °C')):''}
+ ${row('Tiempo medio hasta la consigna',i=>S[i].reach==null?'<span class="bad">no llega</span>':fmt(S[i].reach,0)+' min'+(S[i].miss?` <span class="bad">(${S[i].miss} sin llegar)</span>`:''))}
+ ${row('Gradiente medio 0,1–1,1 m',i=>fmt(S[i].gm,1)+' °C')}${row('Gradiente máximo 0,1–1,1 m',i=>mk(S[i].gmax>3,fmt(S[i].gmax,1)+' °C'))}
+ ${row('Horas con gradiente &gt; 3 °C',i=>mk(S[i].g3>0,fmt(S[i].g3,1)+' h'))}${row('Diferencia techo–suelo media',i=>fmt(S[i].cf,1)+' °C')}
+ ${row('Velocidad máx. del aire en zona ocupada',i=>mk(S[i].vmax>vl,fmt(S[i].vmax,2)+' m/s'))}${row('Horas con riesgo de corriente',i=>mk(S[i].vbad>0,fmt(S[i].vbad,1)+' h'))}</table>`;}
+/* ===== Reproducción y envío al modelo ===== */
+function clock(){if(!RES[0])return;const i=Math.round(fi),m=i*5;$('clock').textContent=`Día ${Math.floor(m/1440)+1} · ${hhmm((m%1440)/60)} · exterior ${fmt(RES[0].Text[Math.min(i,RES[0].nRec-1)],1)} °C${RES[0].comf[i]?' · confort':''}`;phMove();}
+$('tl').oninput=e=>{fi=+e.target.value;clock();};
+$('pp').onclick=()=>{playing=!playing;if(playing&&RES[0]&&fi>=RES[0].nRec-1.01)fi=0;$('pp').textContent=playing?'❚❚ Pausa':'▶ Reproducir';};
+function state(dt){const res=RES[vs],n=res.nRec,i0=Math.max(0,Math.min(n-1,Math.floor(fi))),i1=Math.min(n-1,i0+1),f=fi-i0,bn=f<0.5?i0:i1;
+ const z=GEO.zones.map((g,r)=>{const N=res.Ns[r],T=new Array(N);for(let k=0;k<N;k++)T[k]=Lz(res,i0,r,k)*(1-f)+Lz(res,i1,r,k)*f;const b=bn*res.R+r,o=res.o;
+  return{T,Qr:o.Qr[b],Qs:o.Qs[b],mp:o.mp[b],jd:o.jd[b],ms:o.ms[b],kt:o.kt[b],fan:o.fan[b],t11:SIM.Tz(k=>T[k],N,g.h,1.1),t01:SIM.Tz(k=>T[k],N,g.h,0.1)};});
+ return{z,win:Array.from(res.ow.subarray(bn*res.nW,(bn+1)*res.nW)),con:Array.from(res.oc.subarray(bn*res.nC,(bn+1)*res.nC)),off:TOFF(),opa:+$('opa').value,showL:$('shLay').checked,showP:$('shPar').checked,sel:selR,dt};}
+let last=performance.now();
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(0.1,(now-last)/1000);last=now;if(!RES[0]||!built)return;
+ if(playing){fi+=dt*(+$('spd').value)*12;if(fi>=RES[0].nRec-1){fi=RES[0].nRec-1;playing=false;$('pp').textContent='▶ Reproducir';}$('tl').value=Math.round(fi);clock();}
+ try{if(repBusy||parent.document.getElementById('clim').hidden)return;P.frame(state(dt));}catch(e){}}
+/* ===== Informe: conclusiones, guías y costes mensuales ===== */
+const REPMON=[['Ene',14.0,3.3,.49,31],['Feb',16.1,4.5,.55,28],['Mar',20.1,6.6,.61,31],['Abr',21.6,8.7,.62,30],['May',25.7,11.6,.66,31],['Jun',31.4,15.5,.76,30],['Jul',34.8,17.3,.84,31],['Ago',34.5,17.3,.81,31],['Sep',30.5,15.2,.70,30],['Oct',24.1,11.5,.60,31],['Nov',18.2,7.2,.52,30],['Dic',14.4,4.9,.39,31]];
+const REPEST=[['hab','Uso habitual'],['rec','Uso recomendado'],['min','Mínimo coste']];
+/* cálculo de referencia (27/12/2026): kWh eléctricos de la aerotermia (SCOP 3,8) y de los splits por mes y estrategia */
+let REP=(()=>{try{const v=JSON.parse(localStorage.getItem('rc24-clima-informe2')||'null');if(v&&v.m&&v.m.length===12)return v;}catch(e){}
+ return{eff:3.8,ref:true,m:[["Ene",[238,0],[234,0],[217,0]],["Feb",[184,0],[178,0],[163,0]],["Mar",[143,0],[131,0],[117,0]],["Abr",[105,52],[92,0],[80,0]],["May",[48,114],[34,0],[25,0]],["Jun",[0,270],[11,42],[14,0]],["Jul",[0,397],[48,104],[15,84]],["Ago",[0,383],[46,96],[14,78]],["Sep",[0,235],[9,26],[7,0]],["Oct",[62,87],[48,0],[38,0]],["Nov",[152,0],[143,0],[129,0]],["Dic",[222,0],[215,0],[198,0]]]};})();
+function repStrat(){const wi=(z,w)=>GEO.wins.filter(x=>GEO.zones[x.zi].n===z&&x.n.includes(w)).map(x=>x.id),bed=[...wi('Cocina','ventana'),...wi('Dormitorio','ventana')];
+ const ev=(h,mi)=>bed.map(id=>({t:'w',id,d:1,h,mi,rep:true}));
+ const s0={mode:'prog',ori:{},aw:{p:0},night:{p:0}},sw={mode:'prog',pf:0.15,af:0.35,ori:{},aw:{p:0},night:{p:100,h:'0:00-8:00, 19:00-24:00'}},ss=SHD.ver();
+ const rad={rad:true,tw:40,sm:'off',th:1,ar:60,fan:'auto',lv:'d',se:'u',vt:'off',nv:false},sb={rad:false,tw:55,sm:'cont',th:1,ar:0,fan:'1',lv:'d',se:'u',nv:false,vt:'off'};
+ const ui={sched:'6:30-9:00, 16:00-23:30',tc:21,tr:17,qi:4,nvs:''},uv={sched:'14:00-24:00',tc:25,tr:28,qi:4,nvs:'0:00-8:00'};
+ return{inv:{hab:[rad,{ev:ev(8,15),shd:s0,use:ui}],rec:[{...rad,tw:37},{ev:ev(13,10),shd:sw,use:{...ui,tr:20}}],min:[{...rad,tw:35},{ev:ev(13,10),shd:sw,use:{...ui,tc:20.5,tr:19}}]},
+  ver:{hab:[sb,{ev:[],shd:s0,use:uv}],rec:[{...sb,ref:true,nv:true,lv:'h',se:'m'},{ev:[],shd:ss,use:uv}],min:[{...sb,ref:true,nv:true,se:'m'},{ev:[],shd:ss,use:{...uv,tc:26}}]}};}
+async function repCalc(){const st=repStrat(),out=[],eff=cfg.price.eff||3.8,pr=$('repProg'),btn=$('repRun');pr.hidden=false;btn.disabled=true;repBusy=true;let n=0;const N=12*3;
+ for(let mi=0;mi<12;mi++){const [mn,tx,tn,fs,nd]=REPMON[mi],modes=mi>=5&&mi<=8?['ver']:[3,4,9].includes(mi)?['inv','ver']:['inv'],row=[mn];
+  for(const [k] of REPEST){let g=0,e=0;for(const s of modes){const [sc,o]=st[s][k];for(const [sun,w] of [[true,fs],[false,1-fs]]){
+    const c={season:s,days:3,ext:{tmin:tn,tmax:tx,wind:2,sun},env:cfg.env,doorsOpen:false,zo:cfg.zo,co:cfg.co,price:cfg.price,...o},r=SIM.run(c,sc,GEO);g+=w*r.gas/3.6e6/3/eff;e+=w*r.el/3.6e6/3;}}
+   row.push([Math.round(g*nd),Math.round(e*nd)]);n++;pr.value=n/N;$('repSt').textContent=`Calculando ${mn}…`;await new Promise(r=>setTimeout(r,0));}
+  out.push(row);}
+ REP={eff,ref:false,t:new Date().toLocaleDateString('es-ES'),m:out};try{localStorage.setItem('rc24-clima-informe2',JSON.stringify(REP));}catch(e){}
+ pr.hidden=true;btn.disabled=false;repBusy=false;$('repSt').textContent='';drawRep();}
+function drawRep(){const P=cfg.price,f=(REP.eff||3.8)/(P.eff||3.8),eur=([g,e])=>g*f*P.gas+e*P.el,tot=j=>REP.m.reduce((s,r)=>s+eur(r[j]),0),tg=j=>REP.m.reduce((s,r)=>s+r[j][0]*f,0),te=j=>REP.m.reduce((s,r)=>s+r[j][1],0);
+ const T=REPEST.map((e,i)=>tot(i+1)),win=REP.m.filter(r=>['Dic','Ene'].includes(r[0])).reduce((s,r)=>s+eur(r[2]),0),sum=REP.m.filter(r=>['Jun','Jul','Ago','Sep'].includes(r[0])).reduce((s,r)=>s+eur(r[2]),0);
+ $('repLead').innerHTML=`Con un uso bien ajustado, la climatización cuesta unos <b>${fmt(T[1],0)} € al año</b>, ${fmt(T[0]-T[1],0)} € menos que con el uso habitual (${fmt(T[0],0)} €), y puede bajar a <b>${fmt(T[2],0)} €</b>.`;
+ $('repTot').innerHTML='<tr><th>Estrategia</th><th class="n">Aerotermia, kWh/año</th><th class="n">Splits y ventilador, kWh/año</th><th class="n">Coste, €/año</th></tr>'+REPEST.map(([k,n],i)=>`<tr><td>${n}</td><td class="n">${fmt(tg(i+1),0)}</td><td class="n">${fmt(te(i+1),0)}</td><td class="n"><b>${fmt(T[i],0)}</b></td></tr>`).join('');
+ $('repNote').textContent=`Con el uso recomendado, diciembre y enero suman ${fmt(win,0)} € (el ${fmt(win/T[1]*100,0)} % del año) y de junio a septiembre se gastan unos ${fmt(sum,0)} €. ${REP.ref?'Consumos del cálculo de referencia (27 dic 2026)':'Consumos recalculados el '+REP.t}; electricidad a ${fmt(P.el,3)} €/kWh.`;
+ $('repMon').innerHTML='<tr><th>Mes</th><th class="n">Aerotermia, kWh</th><th class="n">Splits, kWh</th><th class="n">Coste, €</th><th class="n">Habitual, €</th></tr>'+REP.m.map(r=>`<tr><td>${r[0]}</td><td class="n">${fmt(r[2][0]*f,0)}</td><td class="n">${fmt(r[2][1],0)}</td><td class="n"><b>${fmt(eur(r[2]),0)}</b></td><td class="n">${fmt(eur(r[1]),0)}</td></tr>`).join('');
+ const box=$('repCh'),svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W)return;const vals=REP.m.flatMap(r=>[1,2,3].map(j=>eur(r[j]))),ymax=Math.max(50,Math.ceil(Math.max(...vals)/50)*50);
+ const L=40,y0=46,ph=H-y0-24,band=(W-L-8)/12,bw=band/4.2,y=v=>y0+ph-v/ymax*ph,col=['var(--cds-chart-muted,#c4c1b8)','var(--A)','var(--cds-chart-muted,#c4c1b8)'],op=[1,1,0.45];let g='';
+ for(let v=0;v<=ymax;v+=50)g+=`<line x1="${L}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" stroke="#e6e2da"/><text x="${L-5}" y="${y(v)+4}" font-size="10.5" text-anchor="end" fill="#5f6670">${v}</text>`;
+ const lw=(W-L)/3;REPEST.forEach(([k,n],i)=>{g+=`<rect x="${L+i*lw}" y="8" width="11" height="11" fill="${col[i]}" fill-opacity="${op[i]}"/><text x="${L+i*lw+15}" y="18" font-size="${W<560?10.5:11.5}" fill="#1f2328">${W<480?n.replace('Uso ',''):n} · ${fmt(T[i],0)} €</text>`;});
+ REP.m.forEach((r,mi)=>{[1,2,3].forEach((j,i)=>{const v=eur(r[j]),x=L+mi*band+band*0.1+i*bw;g+=`<rect x="${x}" y="${y(v)}" width="${bw-1.5}" height="${y0+ph-y(v)}" fill="${col[i]}" fill-opacity="${op[i]}"><title>${r[0]} · ${REPEST[i][1]}: ${fmt(v,0)} €</title></rect>`;if(i===1&&W>=520)g+=`<text x="${x+bw/2}" y="${y(v)-4}" font-size="9.5" text-anchor="middle" fill="#1f2328">${fmt(v,0)}</text>`;});
+  g+=`<text x="${L+mi*band+band/2}" y="${H-6}" font-size="10.5" text-anchor="middle" fill="#5f6670">${r[0]}</text>`;});
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<desc>Coste mensual por estrategia</desc>`+g;}
+$('repRun').onclick=()=>{repCalc().catch(e=>{repBusy=false;$('repSt').textContent='Error: '+e.message;$('repRun').disabled=false;$('repProg').hidden=true;});};
+new ResizeObserver(()=>{if(!$('repW').hidden)drawRep();}).observe($('repCh'));
+document.querySelectorAll('#vw button').forEach(b=>b.onclick=()=>{const rep=b.dataset.vw==='rep';$('repW').hidden=!rep;$('simW').hidden=rep;document.querySelectorAll('#vw button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(rep)drawRep();window.scrollTo(0,0);});
+/* ===== Informe en PDF (lo pide el modelo al exportar) ===== */
+window.climaReady=()=>!!RES[0];
+window.climaPdf=async(jsPDF)=>{drawRep();const doc=new jsPDF({unit:'mm',format:'a4',compress:true}),ACC=[47,95,138],X0=15,WW=180,PH=297,cl=s=>String(s).replace(/→/g,'->').replace(/≤/g,'<=').replace(/−/g,'-').replace(/ | /g,' ').replace(/²/g,'2');
+ let y=0;const foot=()=>{doc.setFontSize(7);doc.setTextColor(120);doc.setFont('helvetica','normal');doc.text('Informe de clima interior · C/ Cerrillo 24 · Cabeza del Buey · simulación zonal por capas sobre el modelo 3D',X0,PH-7);doc.text('Página '+doc.internal.getCurrentPageInfo().pageNumber+' de '+doc.internal.getNumberOfPages(),X0+WW,PH-7,{align:'right'});doc.setTextColor(0);};
+ const need=h=>{if(y+h>PH-14){doc.addPage();y=16;}};
+ const h2=t=>{need(14);y+=3;doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...ACC);doc.text(cl(t),X0,y);doc.setTextColor(0);y+=6;};
+ const h3=t=>{need(10);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(cl(t),X0,y);y+=5;};
+ /* párrafo con un comienzo en negrita opcional */
+ const para=(b,t,ind=0,fs=9.2)=>{doc.setFontSize(fs);const lh=fs*0.43,w=WW-ind;let first='',rest=cl(t);
+  if(b){b=cl(b);doc.setFont('helvetica','bold');const bw=doc.getTextWidth(b+' ');doc.setFont('helvetica','normal');const lines=doc.splitTextToSize(rest,Math.max(20,w-bw));first=lines[0]||'';const rr=rest.slice(first.length).trim(),more=rr?doc.splitTextToSize(rr,w):[];
+   need(lh*(1+more.length)+1);doc.setFont('helvetica','bold');doc.text(b,X0+ind,y);doc.setFont('helvetica','normal');doc.text(first,X0+ind+bw,y);y+=lh;for(const l of more){doc.text(l,X0+ind,y);y+=lh;}}
+  else{doc.setFont('helvetica','normal');const lines=doc.splitTextToSize(rest,w);need(lh*lines.length+1);for(const l of lines){doc.text(l,X0+ind,y);y+=lh;}}y+=1.2;};
+ const li=el=>{const bEl=el.querySelector('b');let b='',t=el.textContent.trim();if(bEl&&(el.firstChild===bEl||(el.firstChild.nodeType===3&&!el.firstChild.textContent.trim()&&el.firstElementChild===bEl))){b=bEl.textContent.trim();t=t.slice(b.length).trim();}
+  need(6);doc.setFontSize(9.2);doc.text('•',X0+1,y);para(b,t,5);};
+ const tab=tb=>{const rows=[...tb.querySelectorAll('tr')],head=rows[0].querySelectorAll('th').length?[[...rows[0].children].map(c=>cl(c.textContent.trim()))]:[],body=rows.slice(head.length).map(r=>[...r.children].map(c=>cl(c.textContent.trim())));
+  const num=[...(rows[0].children)].map((c,i)=>c.classList.contains('n'));const cs={};num.forEach((n,i)=>{if(n)cs[i]={halign:'right'};});
+  need(14);doc.autoTable({startY:y,head,body,margin:{left:X0,right:X0},styles:{fontSize:8.3,cellPadding:1.6,font:'helvetica'},headStyles:{fillColor:ACC,textColor:255,fontStyle:'bold'},columnStyles:cs,theme:'grid',didDrawPage:()=>{}});y=doc.lastAutoTable.finalY+4;};
+ const box=el=>{for(const c of el.children){if(c.tagName==='H2')h2(c.textContent);else if(c.tagName==='H3')h3(c.textContent);else if(c.tagName==='P'&&c.textContent.trim())para('',c.textContent.trim());
+  else if(c.tagName==='UL')for(const l of c.children)li(l);else if(c.classList.contains('scroll')){const t=c.querySelector('table');if(t)tab(t);}else if(c.id==='repCh')chart();}};
+ /* gráfico de costes mensuales dibujado en el PDF */
+ const chart=()=>{const P=cfg.price,f=(REP.eff||3.8)/(P.eff||3.8),eur=([g,e])=>g*f*P.gas+e*P.el,H=62;need(H+14);const vals=REP.m.flatMap(r=>[1,2,3].map(j=>eur(r[j]))),ym=Math.max(50,Math.ceil(Math.max(...vals)/50)*50),L=X0+10,top=y+8,bw=(WW-12)/12,yy=v=>top+H-v/ym*H;
+  const col=[[196,193,184],ACC,[226,224,218]];doc.setFontSize(7.5);REPEST.forEach(([k,n],i)=>{doc.setFillColor(...col[i]);doc.rect(L+i*58,y,3,3,'F');doc.setTextColor(40);doc.text(`${n} · ${fmt(REP.m.reduce((s,r)=>s+eur(r[i+1]),0),0)} €/año`,L+i*58+4.5,y+2.6);});
+  doc.setDrawColor(225);doc.setTextColor(100);for(let v=0;v<=ym;v+=50){doc.line(L,yy(v),X0+WW,yy(v));doc.text(String(v),L-2,yy(v)+1,{align:'right'});}
+  REP.m.forEach((r,mi)=>{[1,2,3].forEach((j,i)=>{const v=eur(r[j]),x=L+mi*bw+bw*0.1+i*bw*0.27;doc.setFillColor(...col[i]);if(v>0)doc.rect(x,yy(v),bw*0.25,top+H-yy(v),'F');if(i===1){doc.setTextColor(30);doc.setFontSize(6.5);doc.text(fmt(v,0),x+bw*0.125,yy(v)-1,{align:'center'});doc.setFontSize(7.5);}});
+   doc.setTextColor(100);doc.text(r[0],L+mi*bw+bw/2,top+H+4,{align:'center'});});doc.setTextColor(0);doc.setDrawColor(0);y=top+H+9;};
+ // portada breve
+ y=18;doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('Informe de clima interior',X0,y);y+=7;doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(80);
+ doc.text(cl(`Vivienda con cochera · C/ Cerrillo 24 · Cabeza del Buey · ${new Date().toLocaleDateString('es-ES')}`),X0,y);y+=5;
+ doc.text(cl(`Aislamiento: U muros ${fmt(cfg.env.uw,2)} · cubierta ${fmt(cfg.env.ur,2)} · huecos ${fmt(cfg.env.uv,2)} W/m²K · electricidad a ${fmt(cfg.price.el,3)} €/kWh · SCOP de la aerotermia ${fmt(cfg.price.eff,1)}`),X0,y);doc.setTextColor(0);y+=4;
+ for(const b of $('repW').querySelectorAll(':scope > .box'))box(b);
+ const np=doc.internal.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);foot();}return doc.output('blob');};
+/* ===== Escenarios guardados de clima interior ===== */
+const SCK='rc24-clima-escenarios';
+const scnList=()=>{try{const v=JSON.parse(localStorage.getItem(SCK)||'[]');return Array.isArray(v)?v:[];}catch(e){return[];}};
+const scnPut=L=>{try{localStorage.setItem(SCK,JSON.stringify(L));return true;}catch(e){$('scnSt').textContent='No se pudo guardar en este navegador';return false;}};
+const snap=()=>{const c=JSON.parse(JSON.stringify(cfg));delete c._ui;delete c._scn;delete c._dirty;return c;};
+let scnArm=false;
+function scnRender(){const L=scnList(),cur=cfg._scn||'';$('scnSel').innerHTML='<option value="">— Sin guardar —</option>'+L.map(x=>`<option value="${esc(x.n)}"${x.n===cur?' selected':''}>${esc(x.n)}</option>`).join('');
+ const it=L.find(x=>x.n===cur);$('scnSave').disabled=!it;$('scnDel').disabled=!it;$('scnDel').textContent=scnArm?'¿Borrar? Pulsa otra vez':'Borrar';
+ $('scnSt').textContent=it?(cfg._dirty?'Cambios sin guardar':'Guardado el '+it.t):(L.length?L.length+' escenarios guardados':'');}
+function scnSave(name){const L=scnList(),i=L.findIndex(x=>x.n===name),it={n:name,t:new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}),c:snap()};if(i>=0)L[i]=it;else L.push(it);
+ if(scnPut(L)){cfg._scn=name;cfg._dirty=false;save();scnRender();}}
+function scnLoad(name){const it=scnList().find(x=>x.n===name);if(!it)return;const ui=cfg._ui;cfg=JSON.parse(JSON.stringify(it.c));cfg._ui=ui;cfg._scn=name;cfg._dirty=false;
+ if(!cfg.shd)cfg.shd=SHD[cfg.season==='ver'?'ver':'inv']();if(!cfg.env.src)cfg.env.src='mod';syncEnv();cfg.ev=(cfg.ev||[]).filter(e=>(e.t==='w'?GEO.wins:GEO.conns).some(q=>q.id===e.id));
+ save();renderAll();scnRender();compute();if(!$('repW').hidden)drawRep();}
+$('scnSel').onchange=e=>{scnArm=false;if(e.target.value)scnLoad(e.target.value);else{cfg._scn='';save();scnRender();}};
+$('scnSave').onclick=()=>{if(cfg._scn)scnSave(cfg._scn);};
+$('scnAs').onclick=()=>{$('scnNew').hidden=false;const n=$('scnName');n.value=cfg._scn?cfg._scn+' (copia)':(isV()?'Verano · ':'Invierno · ')+cfg.scen[0].n;n.focus();n.select();};
+$('scnNo').onclick=()=>{$('scnNew').hidden=true;};
+const scnOk=()=>{const n=$('scnName').value.trim();if(!n){$('scnName').focus();return;}$('scnNew').hidden=true;scnSave(n.slice(0,60));};
+$('scnOk').onclick=scnOk;$('scnName').addEventListener('keydown',e=>{if(e.key==='Enter')scnOk();if(e.key==='Escape')$('scnNew').hidden=true;});
+$('scnDel').onclick=()=>{if(!cfg._scn)return;if(!scnArm){scnArm=true;scnRender();setTimeout(()=>{scnArm=false;scnRender();},4000);return;}scnArm=false;scnPut(scnList().filter(x=>x.n!==cfg._scn));cfg._scn='';save();scnRender();};
+/* exportar e importar escenarios en .json */
+async function dlFile(name,text){try{const c=parent.claude||window.claude;const dl=c&&c.use?await c.use('downloads'):null;if(dl){await dl.save({filename:name,data:text});return true;}}catch(e){}
+ try{const d=parent.document,a=d.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;d.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);return true;}catch(e){return false;}}
+$('scnExp').onclick=async()=>{let L=scnList();if(!L.length)L=[{n:'Escenario actual',t:new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}),c:snap()}];
+ const d=new Date(),p=n=>String(n).padStart(2,'0'),J={app:'vivienda-rc24',tipo:'clima-escenarios',v:1,t:d.toISOString(),escenarios:L};
+ const ok=await dlFile(`Cerrillo24_clima_escenarios_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`,JSON.stringify(J,null,1));$('scnSt').textContent=ok?`Exportados ${L.length} escenarios`:'No se pudo descargar el archivo';};
+$('scnImp').onclick=()=>$('scnFile').click();
+$('scnFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;let J;try{J=JSON.parse(await f.text());}catch(err){$('scnSt').textContent='El archivo no es un .json válido';return;}
+ const inc=J&&J.app==='vivienda-rc24'&&J.tipo==='clima-escenarios'&&Array.isArray(J.escenarios)?J.escenarios.filter(x=>x&&typeof x.n==='string'&&x.c&&x.c.scen&&x.c.env):null;
+ if(!inc||!inc.length){$('scnSt').textContent='Este archivo no contiene escenarios de clima interior';return;}
+ const L=scnList();let nw=0,rp=0;for(const x of inc){const it={n:x.n.slice(0,60),t:x.t||'',c:x.c},i=L.findIndex(q=>q.n===it.n);if(i>=0){L[i]=it;rp++;}else{L.push(it);nw++;}}
+ if(scnPut(L)){scnRender();$('scnSt').textContent=`Importados ${inc.length} escenarios (${nw} nuevos${rp?', '+rp+' sustituidos por tener el mismo nombre':''}) · elígelos en la lista`;}};
+requestAnimationFrame(tick);
+let lastUi=null;try{lastUi=P.ui();}catch(e){}
+/* al mover las persianas o los toldos en el modelo, el cálculo pasa a usarlos y se repite */
+setInterval(()=>{try{const u=P.ui();if(lastUi&&(u.psn!==lastUi.psn||u.tl!==lastUi.tl)){lastUi=u;cfg._ui=u;if(cfg.shd.mode!=='mod'){cfg.shd.mode='mod';const sel=document.querySelector('[data-p="shd.mode"]');if(sel)sel.value='mod';}shdMode();onCfg();}else lastUi=u;}catch(e){}},700);
+renderAll();scnRender();compute();
+}
+</script>
+</body></html>
