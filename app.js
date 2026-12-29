@@ -3020,7 +3020,7 @@ function skInterior(){for(const [n,fl] of CAL_R){const [f]=calRoomSel(n), WS=cal
 function skBrick(r){return [r];}
 function skExterior(){const g=new THREE.Group(); g.name='rodapiés exteriores'; G.site.add(g); const m=TM.terra, h=0.08, t=0.015, wOps=pred=>{const w=MEAS.walls.find(pred); return w?(w.ops||[]):[];};
   const run=(side,c0,inward,a0,a1,ops)=>{let s=a0; const segs=[]; for(const o of [...ops].filter(o=>o.b>a0&&o.a<a1&&o.y0<0.15).sort((p,q)=>p.a-q.a)){if(o.a-s>0.04) segs.push([s,Math.min(o.a,a1)]); s=Math.max(s,o.b);} if(a1-s>0.04) segs.push([s,a1]);
-    for(const [u0,u1] of segs) skBox(g,{side,c0,inward,u0,u1},PDY,PDY+h,t,m);};
+    for(const [u0,u1] of segs) skBox(g,{side,c0,inward,u0,u1},PDY,h,t,m);};
   run('z',5.11,-1,12.75,XBI(5.11),[]); run('z',0.30,1,12.75,XBI(0.30),[]); run('x',12.75,1,0.30,5.11,[]);}
 function calvSync(){for(const g of [CALV.pb,CALV.pa,CALV.cp,CALV.cu]){for(const c of [...g.children]){g.remove(c); c.geometry&&c.geometry.dispose();}}
   if(!CALS) return; try{skInterior();}catch(e){console.warn('Rodapiés',e);}
