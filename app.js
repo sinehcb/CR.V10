@@ -1281,7 +1281,7 @@ const COR=[];   // posición en planta de las correas
  for(const [xa,xb,s] of [[0.62,TR.xr-0.12,1],[TR.xr+0.12,12.38,-1]]){const n=Math.round(Math.hypot(xb-xa,yT(xb)-yT(xa))/1.0); for(let k=0;k<=n;k++){const x=xa+(xb-xa)*k/n, p=new THREE.Group(); COR.push(x); p.position.set(x,yT(x)+0.005,4.45); p.rotation.z=Math.atan(s*(RR-RE)/(s>0?TR.xr-TR.xa:TR.xb-TR.xr)); trussG.add(p);
    bx(p,0.004,0.12,8.30,0,0,0,zm); bx(p,0.05,0.004,8.30,0.025*s,0.058,0,zm); bx(p,0.05,0.004,8.30,-0.025*s,-0.058,0,zm);}}}
 // conducto de la campana: Ø125 por la cámara y salida por la cubierta del cuerpo trasero, 1 m por encima de ella, con sombrerete
-{const x=15.83, z=6.84, R=0.0625, inx=mat('#c9ced2',{metalness:0.85,roughness:0.28}), yr=WY(z)+WT; cyl(G.gfurn,R,R,3.45-FT,x,(3.45+FT)/2,z,inx,24); const r=new THREE.Group(); G.roofWing.add(r);
+{const x=15.83, z=6.84, R=0.0625, inx=mat('#c9ced2',{metalness:0.85,roughness:0.28}), yr=WY(z)+WT; cyl(G.fceil,R,R,3.45-FT,x,(3.45+FT)/2,z,inx,24); const r=new THREE.Group(); G.roofWing.add(r);
  cyl(r,R,R,yr+1.0-3.45,x,(yr+1.0+3.45)/2,z,inx,28); const b=bx(r,0.36,0.012,0.36,x,yr+0.012,z,inx); b.rotation.x=-Math.atan(WS); const c=cyl(r,R+0.012,0.13,0.10,x,yr+0.06,z,inx,28); c.castShadow=true; for(const y of [yr+0.14,yr+0.62]) cyl(r,R+0.006,R+0.006,0.025,x,y,z,inx,28);   // babero, cono y abrazaderas
  for(let i=0;i<4;i++){const a=i*Math.PI/2+0.78; cyl(r,0.005,0.005,0.10,x+Math.cos(a)*(R-0.004),yr+1.045,z+Math.sin(a)*(R-0.004),inx,8);} cyl(r,0.020,0.145,0.085,x,yr+1.13,z,inx,32); cyl(r,0.145,0.145,0.012,x,yr+1.083,z,inx,32);}
 // ventilación natural de la cocina: una rejilla alta de 20 × 20 cm que atraviesa el muro sobre la puerta del patio y otra baja en el zócalo de la puerta (56_doors.js), sin extractor
@@ -1291,16 +1291,17 @@ const VCO={hi:[13.215,2.50], s:0.20, zi:5.36, ze:5.11};
  {const [x,y]=VCO.hi; rej(G.gfurn,x,y,VCO.zi+0.010,1,wh); rej(G.ground,x,y,VCO.ze,-1,al);}
  // aireador de admisión en el marco superior de la ventana del recibidor: entrada de aire del salón
  const ya=VREC.y1-0.025, zc=(VREC.a+VREC.b)/2; bx(G.ground,0.022,0.034,0.46,0.500,ya,zc,wh); bx(G.ground,0.004,0.016,0.42,0.5125,ya,zc,dk); for(let i=-10;i<=10;i++) bx(G.ground,0.006,0.018,0.004,0.5135,ya,zc+i*0.02,wh);}
+// (va con el falso techo: no aparece en la planta, que se mira por debajo de él)
 // ventilación del baño 1: boca en el falso techo, conducto Ø125 por la cámara (sobre el falso techo y bajo el forjado), extractor en línea y salida por la pared del patio
 const VB1={y:3.12, z:4.10, x0:9.95, xe:11.25, x1:12.75};
-{const v=new THREE.Group(); G.gfurn.add(v); const gal=mat('#b9bfc4',{metalness:0.7,roughness:0.35}), wh=mat('#f2f2ef',{roughness:0.5}), y=VB1.y, z=VB1.z, R=0.0625;
+{const v=new THREE.Group(); G.fceil.add(v); const gal=mat('#b9bfc4',{metalness:0.7,roughness:0.35}), wh=mat('#f2f2ef',{roughness:0.5}), y=VB1.y, z=VB1.z, R=0.0625;
  const h=(a,b)=>{const c=cyl(v,R,R,b-a,(a+b)/2,y,z,gal,24); c.rotation.z=Math.PI/2; for(let x=a+0.35;x<b-0.1;x+=0.45){const j=cyl(v,R+0.004,R+0.004,0.03,x,y,z,gal,24); j.rotation.z=Math.PI/2;}};
  cyl(v,R,R,y-FT,VB1.x0,(y+FT)/2,z,gal,24); const el=new THREE.Mesh(new THREE.SphereGeometry(R+0.002,20,14),gal); el.position.set(VB1.x0,y,z); v.add(el);
  h(VB1.x0,VB1.xe-0.17); h(VB1.xe+0.17,VB1.x1); const bd=cyl(v,0.095,0.095,0.20,VB1.xe,y,z,wh,28); bd.rotation.z=Math.PI/2;
  for(const s of [-1,1]){const co=cyl(v,s>0?R:0.095,s>0?0.095:R,0.07,VB1.xe-s*0.135,y,z,wh,28); co.rotation.z=-Math.PI/2; } bx(v,0.10,0.05,0.08,VB1.xe,y+0.11,z,mat('#3a3d40',{roughness:0.6}));
  cyl(v,0.085,0.085,0.012,VB1.x0,FT-0.006,z,wh,32); cyl(v,0.05,0.05,0.016,VB1.x0,FT-0.014,z,mat('#d9d9d5',{roughness:0.6}),28);   // boca de extracción
  bx(G.fceil,0.42,0.006,0.42,VB1.xe,FT-0.003,z,mat('#ecebe6',{roughness:0.9}));   // registro del extractor en el falso techo del distribuidor
- const o=new THREE.Group(); o.position.set(VB1.x1,y,z); G.ground.add(o); const gr=mat('#c4c8ca',{metalness:0.3,roughness:0.5}); bx(o,0.02,0.20,0.20,0.01,0,0,gr); bx(o,0.004,0.16,0.16,0.021,0,0,'#2a2d30'); for(let i=-3;i<=3;i++){const l=bx(o,0.03,0.006,0.16,0.03,i*0.024,0,gr); l.rotation.z=-0.6;}}
+ const o=new THREE.Group(); o.position.set(VB1.x1,y,z); G.fceil.add(o); const gr=mat('#c4c8ca',{metalness:0.3,roughness:0.5}); bx(o,0.02,0.20,0.20,0.01,0,0,gr); bx(o,0.004,0.16,0.16,0.021,0,0,'#2a2d30'); for(let i=-3;i<=3;i++){const l=bx(o,0.03,0.006,0.16,0.03,i*0.024,0,gr); l.rotation.z=-0.6;}}
 // ===== Cuadros (obra abstracta original generada) y galería de arte en la pasarela =====
 function artTex(seed,w,h){let q=seed*9301+49297; const R=()=>(q=(q*16807)%2147483647)/2147483647;   // óleos originales de paisajes y ciudades
   const W=512, H=Math.round(512*h/w), cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d');
@@ -4564,7 +4565,7 @@ function svgPng(svg,w,h,k=3){return new Promise((ok,ko)=>{const img=new Image();
   img.onerror=()=>ko(new Error('No se pudo dibujar la gráfica')); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);});}
 function pfClean(src){return String(src).replace(/<!-- frame-runtime -->[\s\S]*?<!-- \/frame-runtime -->/,"").replace(/(<html[^>]*?)\s+data-theme="[^"]*"/,"$1").replace(/(<html[^>]*?)\s+style="color-scheme:[^"]*"/,"$1");}
 document.querySelector('.tab[data-k=pb] span').textContent=`${fmt(BM.pb,0)} m² · cochera, salón, cocina y dormitorio`;
-document.querySelector('.tab[data-k=pa] span').textContent=`${fmt(PA_CONS(),0)} m² bajo cubierta`;
+document.querySelector('.tab[data-k=pa] span').textContent=`${fmt(PA_CONS(),0)} m² bajo cubierta`; INFO.pb.t=`Planta baja · ${fmt(BM.pb,0)} m²`; INFO.pa.t=`Altillo · ${fmt(PA_CONS(),0)} m²`;
 // ---------- simulador solar (Cabeza del Buey, 38,72° N, 5,22° O · hora oficial peninsular con horario de verano) ----------
 const SUN={lat:SITE_LL[0]*Math.PI/180, lon:SITE_LL[1], year:new Date().getFullYear(), play:false};
 const R2D=180/Math.PI, cl=(v,a,b)=>Math.min(b,Math.max(a,v)), sst=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1); return t*t*(3-2*t);};
