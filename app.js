@@ -352,7 +352,7 @@ const glossBlack=new THREE.MeshPhysicalMaterial({color:'#0c0c0d',roughness:0.12,
 const WARM='#ffbf75';   // iluminación interior cálida (≈2700 K)
 const lampM=new THREE.MeshStandardMaterial({color:'#f3e6cc',emissive:WARM,emissiveIntensity:0.35,roughness:0.9,side:THREE.DoubleSide});
 const kitM=lacqM('#63686b');   // frentes de cocina, despensa e isla: gris pizarra
-const encimM=new THREE.MeshPhysicalMaterial({color:'#a9adae',roughness:0.6,clearcoat:0.05,envMapIntensity:0.3});   // encimera de granito gris medio
+const encimM=new THREE.MeshPhysicalMaterial({color:'#f4f3ef',roughness:0.38,clearcoat:0.2,envMapIntensity:0.4});   // encimera blanca
 const glassClear=new THREE.MeshPhysicalMaterial({color:'#cfe6f2',transparent:true,opacity:0.28,roughness:0.03,envMapIntensity:1,depthWrite:false});
 const mirrorM=new THREE.MeshStandardMaterial({color:'#dfe9ee',metalness:1,roughness:0.04,envMapIntensity:1.3});
 function rb(g,w,h,d,x,y,z,m,r=0.03,seg=3){r=Math.min(r,w/2-0.001,h/2-0.001,d/2-0.001); const me=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,seg,Math.max(r,0.001)),typeof m==='string'?mat(m):m);
@@ -2452,8 +2452,8 @@ const BUD=[
   ['Unidad exterior multisplit 2x1 inverter con bomba de calor, sobre bancada','ud',M=>M.acOut||0,1150,''],
   ['Unidad interior mural de split','ud',M=>M.splitWall||0,290,''],
   ['Líneas frigoríficas, desagües de condensados y conexiones','ud',M=>M.splitWall||0,170,''],
-  ['Extractor higrorregulable para el baño 2 y la lavandería','ud',1,153.02,'E12HVG010'],
-  ['Conductos, bocas y aireadores de ventilación según CTE HS3','ud',1,900,''],
+  ['Extractor higrorregulable para el baño 2','ud',1,153.02,'E12HVG010'],
+  ['Conducto y boca de extracción del baño 2 y aireadores de admisión, según CTE HS3; la lavandería ventila por su ventana','ud',1,900,''],
   ['Rejilla de ventilación natural de la cocina al patio, alta, de 20 × 20 cm, con pasamuros, lamas exteriores contra la lluvia y malla antiinsectos','ud',1,48,''],
   ['Zócalo ciego de 40 cm en la puerta de la cocina al patio, con rejilla de ventilación de 46 × 20 cm por las dos caras y malla antiinsectos','ud',1,95,''],
   ['Conducto de extracción de la campana de Ø125 hasta cubierta con sombrerete','ud',1,260,''],
@@ -2496,7 +2496,7 @@ const BUD=[
   ['Muebles bajos de cocina con puertas de madera lacada en gris pizarra, cajones y herrajes de cierre amortiguado','m',5.06,420,''],
   ['Despensa de suelo al falso techo con puertas lacadas y baldas regulables','m',1.60,800,''],
   ['Mueble columna lacado para frigorífico','ud',1,520,''],
-  ['Encimera de granito gris medio pulido de 2 cm con cantos y huecos','m',5.06,190,''],
+  ['Encimera de cuarzo compacto blanco pulido de 2 cm con cantos y huecos','m',5.06,190,''],
   ['Fregadero de acero inoxidable de un seno con grifo extraíble','ud',1,220,''],
   ['Horno multifunción integrable, clase A','ud',1,450,''],
   ['Placa vitrocerámica de 60 cm','ud',1,300,''],
