@@ -1934,7 +1934,7 @@ const views={iso:[[-24,17,9.5],[-1.2,1.0,-0.2]],top:[[0,31,0.01],[0,0,0]],east:[
 function setView(v){const [p,t]=views[v]; controls.target.set(...t); camera.position.set(...p); const f=camera.aspect<1.15?Math.min(2,1.15/camera.aspect):1; if(f>1) camera.position.sub(controls.target).multiplyScalar(f).add(controls.target); controls.update();}   // en pantallas verticales, la cámara se aleja para que quepa la casa
 function resize(){const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();}
 addEventListener('resize',resize);
-const tabs=[...document.querySelectorAll('.tab')];
+const tabs=[...document.querySelectorAll('.tab[data-k]')];
 function select(k){tab=k; tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.k===k)); apply(); try{localStorage.setItem('rc24v-tab',k)}catch(e){} if(location.hash!=='#'+k){try{history.replaceState(null,'','#'+k);}catch(e){}}}   // en visores que no dejan cambiar la dirección (vista previa del chat) se sigue sin error
 const cutMax=k=>k==='pa'?2.9:3.5;   // planta baja hasta el forjado (3,50); altillo hasta la cumbrera (2,90)
 function setCutDefault(k){const r=$('h'); r.max=cutMax(k); r.value=2.70; CUTH=+r.value; $('hv').textContent=CUTH.toFixed(2)+' m';}
@@ -1991,7 +1991,7 @@ function stopWalk(){if(!WALK.on) return; WALK.on=false; CAT.cat.visible=false; W
   $('lb').checked=S.lb; $('up').checked=S.up; $('rf').checked=S.rf; $('fu').checked=S.fu; select(S.tab);
   camera.fov=S.fov; camera.near=S.near; camera.updateProjectionMatrix(); camera.rotation.order='XYZ';
   camera.position.copy(S.pos); controls.target.copy(S.tgt); controls.enabled=true; controls.update();}
-$('walkBtn').onclick=()=>{toggleBud(false); startWalk();}; $('walkExit').onclick=stopWalk;
+$('walkBtn').onclick=()=>{toggleBud(false); try{for(const c in SIDE) SIDE[c](false);}catch(_){} startWalk();}; $('walkExit').onclick=stopWalk;
 // botones del paseo para ir directamente a cada estancia (x, z del plano; y: cota aproximada del suelo; yaw: 0 norte, π/2 oeste, π sur, −π/2 este)
 const WALK_ROOMS=[['Planta baja',[
   ['Entrada',-2.4,6.62,-0.1,-Math.PI/2],['Recibidor',1.0,7.1,HY,-Math.PI/2],['Salón',3.1,7.2,HY,-Math.PI/2],['Comedor',9.3,6.6,HY,-Math.PI/2],['Cocina',13.3,7.1,HY,-Math.PI/2],
