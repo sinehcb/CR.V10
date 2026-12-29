@@ -230,7 +230,7 @@ select.sts{font-weight:600}
 function txt(v){try{if(v&&v.stack)return v.stack;if(v&&typeof v==='object'){var o={};for(var k in v){try{o[k]=String(v[k]).slice(0,200);}catch(_){}}return (v.constructor&&v.constructor.name||'Objeto')+' '+JSON.stringify(o).slice(0,800);}return String(v);}catch(e){return String(v);}}
 window.addEventListener('error',function(e){var t=e.target;if(t&&t!==window&&t.tagName){if(/^(SCRIPT|LINK)$/.test(t.tagName))show('No se pudo cargar: '+(t.src||t.href));return;}show(String(e.message)+(e.filename?'\n'+e.filename+':'+e.lineno+':'+e.colno:'')+(e.error!=null?'\n'+txt(e.error):''));},true);
 window.addEventListener('unhandledrejection',function(e){show('Promesa rechazada: '+txt(e.reason));});window.__rc24diag=show;})();</script>
-<link rel="preload" as="script" href="t3.js?v=437f5a9e"><script defer src="t3.js?v=437f5a9e"></script><link rel="modulepreload" href="app.js?v=fc6225a3">
+<link rel="preload" as="script" href="t3.js?v=437f5a9e"><script defer src="t3.js?v=437f5a9e"></script><link rel="modulepreload" href="app.js?v=d27bfc66">
 </head>
 <body>
 <div id="app">
@@ -335,6 +335,6 @@ window.addEventListener('unhandledrejection',function(e){show('Promesa rechazada
   <div class="hint">Arrastrar: girar · Rueda/pellizco: zoom · Botón derecho: desplazar</div>
 </div>
 </div>
-<script type="module" src="app.js?v=fc6225a3"></script>
+<script type="module" src="app.js?v=d27bfc66"></script>
 </body>
 </html>

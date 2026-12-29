@@ -5259,10 +5259,10 @@ wall(g,12.50,0.30,12.75,5.11,0,HF,[W(1.37,2.56,1.00,2.14),W(3.61,5.00,0.12,2.14)
 wall(g,12.50,5.11,XBI(5.235),5.36,0,HF,[D(12.78,13.65,2.14),W(13.91,15.11,1.10,2.14),D(16.20,17.07,2.14),{...W(17.14,17.73,1.10,2.14),frost:true},{...W(18.01,18.63,1.10,2.14),frost:true},D(18.82,19.72,2.14)]);
 wall(g,15.94,5.36,16.15,8.60,0,HF); wall(g,17.80,5.36,17.90,8.60,0,HF);
 // baño 1 y dormitorio
-wall(g,8.80,3.14,10.42,3.24,0,HF); wall(g,10.42,3.14,10.54,5.50,0,HF,[D(3.55,4.37)]); wall(g,8.80,5.38,10.42,5.50,0,HF-0.29);
+wall(g,8.80,3.14,10.42,3.24,0,HF); wall(g,10.42,3.14,10.54,5.50,0,HF,[D(3.55,4.40)]); wall(g,8.80,5.38,10.42,5.50,0,HF-0.29);
 // IPE 270 bajo la losa, sobre el baño 1 y el paso del distribuidor: del muro de 22 cm al muro del patio, oculto por el falso techo
 {const m=mat('#7b3a2a',{metalness:0.3,roughness:0.6}); for(const [w,a,b] of [[0.135,HF-0.0102,HF],[0.135,HF-0.27,HF-0.2598],[0.0066,HF-0.2598,HF-0.0102]]) block(g,8.60,5.49-w/2,12.70,5.49+w/2,a,b,m,'g',false);}
-wall(g,10.54,3.41,12.50,3.51,0,HF,[D(11.64,12.46)]);
+wall(g,10.54,3.41,12.50,3.51,0,HF,[D(11.61,12.46)]);
 // muro de fondo inclinado: alto en la lavandería y bajo en el patio
 {const seg=(z0,z1)=>[[XBI(z0),z0],[XBO(z0),z0],[XBO(z1),z1],[XBI(z1),z1]], L=(z0,z1)=>(z1-z0)*Math.hypot(1,0.4554);
  for(const [gr,z0,z1,h,m,fl] of [[g,5.11,PS,HF,wallMat,'g'],[G.fence,PN,5.11,PMH,fenceMat,'f']]){const p=seg(z0,z1); prism(gr,p,fl==='f'?PDY:0,h,m,fl); PRISMS.push({p,h,fl}); MEAS.slant=MEAS.slant||[]; MEAS.slant.push({len:L(z0,z1),h:fl==='g'?(HF+WY(PS))/2:h-PDY,fl});}
@@ -5276,6 +5276,7 @@ const CORW=[5.47,6.47,7.47,8.47], CWX=16.045;
  const sh=new THREE.Shape([[5.36,HF],[PS,HF],[PS,WY(PS)],[5.36,WY(5.36)]].map(([z,y])=>new THREE.Vector2(-z,y))), ge=new THREE.ExtrudeGeometry(sh,{depth:0.21,bevelEnabled:false}); ge.rotateY(Math.PI/2); const m=new THREE.Mesh(ge,wallMat); m.position.x=15.94; m.castShadow=m.receiveShadow=true; G.wingTop.add(m);}   // el muro cocina–baño 2 sube hasta las correas
 // celosía de lamas de madera que separa el recibidor del salón (trazo discontinuo del plano), con paso libre de 1,20 m hasta la medianera
 {const m=woodM('#b58d62'); const ze=PS-1.20, n=17; for(let i=0;i<n;i++) bx(G.gfurn,0.05,2.70,0.035,2.33,1.35,5.6375+(ze-0.0175-5.6375)*i/(n-1),m); bx(G.gfurn,0.06,0.05,ze-5.61,2.33,0.025,(ze+5.61)/2,m);}
+FURN.push({t:'macetero',x0:2.30,x1:2.63,z0:5.62,z1:7.40,back:'n',fl:'pb'});   // celosía y macetero: cuentan como obstáculo en el plano
 // macetero rectangular y enredadera por la cara del salón, sujeta a la trasera de las lamas: tupida abajo y más suelta arriba, para dar intimidad y dejar pasar la luz
 {const P=new THREE.Group(); P.name='macetero con enredadera'; G.gfurn.add(P); let sd=7; const rn=()=>{sd=(sd*16807)%2147483647; return sd/2147483647;}, z0=5.66, z1=PS-1.20, L=z1-z0, zc=(z0+z1)/2, xa=2.385, w=0.24, xc=xa+w/2, h=0.42;
  const pot=mat('#3b4045',{roughness:0.62,metalness:0.12}), lip=mat('#2f3337',{roughness:0.55,metalness:0.15}), soil=mat('#3a2a1e',{roughness:1}), stem=mat('#5b6b35',{roughness:0.85});
@@ -5397,11 +5398,11 @@ for(const [x0,z0,x1,z1] of [[13.68,5.80,15.445,5.873],[15.427,5.80,15.50,8.105],
  for(const x of [0.08,-0.30]) bx(u,0.004,H-y0-0.02,0.004,x,yc,d/2+0.001,'#2f3335');
  for(const x of [0.38,-0.11,-0.49]) bx(u,0.12,0.015,0.02,x,2.21,d/2+0.012,steelM);}
 // dormitorio
-F(fg,'armario',8.80,0.67,9.40,3.14,'w'); F(fg,'cama',10.22,0.30,11.74,2.33,'n'); F(fg,'mesilla',9.70,0.30,10.13,0.72,'n'); F(fg,'mesilla',11.83,0.30,12.26,0.72,'n');
+F(fg,'armario',8.80,0.67,9.40,3.14,'w'); F(fg,'cama',10.21,0.30,11.58,2.23,'n'); F(fg,'mesilla',9.74,0.30,10.17,0.72,'n'); F(fg,'mesilla',11.62,0.30,12.05,0.72,'n');   // colchón de 1,35 × 1,90: deja 0,80 m a cada lado y a los pies
 // baño 1
-F(fg,'lavabo',9.00,3.24,9.86,3.70,'n'); F(fg,'ducha',8.80,4.58,9.62,5.38,'w'); F(fg,'inodoro',9.84,4.72,10.28,5.38,'s');
+F(fg,'lavabo',8.80,3.34,9.20,4.20,'w'); F(fg,'ducha',8.80,4.58,9.62,5.38,'w'); F(fg,'inodoro',9.84,4.72,10.28,5.38,'s');
 // baño 2 y lavandería
-F(fg,'lavabo',17.36,5.60,17.80,6.42,'e'); F(fg,'inodoro',17.12,6.80,17.80,7.24,'e'); F(fg,'ducha',16.15,7.82,17.76,8.60,'s');
+F(fg,'lavabo',17.38,5.60,17.80,6.42,'e'); F(fg,'inodoro',17.12,6.80,17.80,7.24,'e'); F(fg,'ducha',16.15,7.82,17.76,8.60,'s');
 F(fg,'lavaseca',17.90,5.38,18.50,5.98,'w'); F(fg,'pila',17.90,6.00,18.45,6.46,'w');
 // umbrales de piedra en las tres puertas al patio, con vuelo de 3 cm y goterón
 for(const [a,b] of [[12.78,13.65],[16.20,17.07],[18.82,19.72]]){block(G.ground,a,5.08,b,5.36,-0.026,0.004,TM.stone,'g',false); block(G.ground,a-0.03,5.08,b+0.03,5.11,-0.026,0.004,TM.stone,'g',false);}
@@ -5616,7 +5617,7 @@ const TV=(()=>{const W=960,H=540, cv=document.createElement('canvas'); cv.width=
  return {ph:null,draw,near,tick(t){const s=t/1000; if(s-last<(near()?0.045:0.9)) return; last=s; draw(s);}};})();
 window.__TV=TV;
 {const gl=new THREE.PointLight('#bcd4e6',1.6,4,2); gl.position.set(5.965,1.35,8.15); lampsG.add(gl);}   // resplandor de la pantalla sobre el salón
-painting(G.gfurn,10.98,1.62,0.305,0,1.1,0.62,'oak',true);            // dormitorio: sobre el cabecero
+painting(G.gfurn,10.895,1.62,0.305,0,1.1,0.62,'oak',true);            // dormitorio: sobre el cabecero
 painting(G.gfurn,8.35,1.60,5.605,0,0.62,0.9,'black',true); painting(G.gfurn,3.35,1.60,8.595,Math.PI,1.1,0.8,'oak',true);
 // pared del sofá: cinco cuadros centrados sobre él, a la misma altura (el del extremo derecho es el anterior)
 for(const [x,w,h,f] of [[3.58,0.62,0.9,'black'],[4.93,0.62,0.9,'black'],[5.965,1.1,0.8,'oak'],[7.0,0.62,0.9,'black']]) painting(G.gfurn,x,1.60,5.605,0,w,h,f,true);   // salón
@@ -5766,8 +5767,8 @@ function elec(gr,x,y,z,ry,items,vert=false){x=fr(x,'x'); z=fr(z,'z');const g=new
  // cochera
  elec(r,1.22,1.1,5.38,NZ,['i','i']); elec(r,8.57,1.1,4.90,NX,['e','e']); elec(r,3.0,1.1,0.30,PZ,['e','e']);
  // dormitorio, distribuidor y baño 1
- elec(r,11.52,1.1,3.41,NZ,['i','i']); elec(r,9.92,0.7,0.30,PZ,['i','e']); elec(r,12.38,0.7,0.30,PZ,['i','e']); elec(r,12.50,0.3,3.05,NX,['e','e','t']);
- elec(r,10.54,1.1,4.60,PX,['i','i']); elec(r,12.50,0.3,3.51,NX,['e']); elec(r,9.92,1.1,3.24,PZ,['e']);
+ elec(r,12.50,1.1,3.22,NX,['i','i']); elec(r,9.95,0.7,0.30,PZ,['i','e']); elec(r,11.84,0.7,0.30,PZ,['i','e']); elec(r,12.50,0.3,3.05,NX,['e','e','t']);
+ elec(r,10.54,1.1,4.60,PX,['i','i']); elec(r,12.50,0.3,3.51,NX,['e']); elec(r,9.42,1.1,3.24,PZ,['e']);
  // cocina
  elec(r,12.635,1.1,5.36,PZ,['i','i']); elec(r,15.30,1.1,5.36,PZ,['e','e']); elec(r,15.94,1.1,7.45,NX,['e','e']); elec(r,15.40,1.1,8.60,NZ,['e','e']);
  // baño 2 y lavandería
@@ -5903,8 +5904,10 @@ function door(gr,o,a,b,at,hinge,side,y0=0,h=2.08,ext=false,col,opt={}){DOORS.pus
 const dg=G.ground;
 door(dg,'v',ENT.d0,ENT.d1,0.44,'a',1,0,2.29,true);                       // entrada desde C/ Cerrillo
 door(dg,'h',1.38,2.25,5.49,'b',1);                                   // cochera – recibidor
-door(dg,'v',3.55,4.37,10.48,'a',1);                                  // baño 1: abre al distribuidor
-door(dg,'h',11.64,12.46,3.46,'b',-1);                                // dormitorio
+door(dg,'v',3.55,4.40,10.48,'a',1);                                  // baño 1: abre al distribuidor
+// dormitorio: corredera empotrada en el tabique de 10 cm, para no barrer el espacio libre a los pies de la cama
+const PKT=new THREE.Group(); PKT.name='puerta corredera del dormitorio'; PKT.userData.L=0.85; dg.add(PKT); DOORS.push({o:'h',a:11.61,b:12.46,at:3.46,y0:0,ext:false,L:0.85,slide:true});
+{const a=11.61, L=0.85; bx(PKT,L+0.01,2.12,0.040,a+L/2,1.065,3.46,woodM('#cfae86')); for(const s of [-1,1]) bx(PKT,0.035,0.16,0.004,a+0.07,1.02,3.46+s*0.021,chromeM);}
 door(dg,'h',12.78,13.65,5.235,'b',1,0,2.12,true,'glass',{zoc:0.40});             // cocina – patio, con zócalo ciego de 40 cm
 {const p=LEAVES[LEAVES.length-1].piv, o=new THREE.Group(), W=0.46, H=0.20, al=mat('#c4c8ca',{metalness:0.3,roughness:0.5}), dk=mat('#1d1f21',{roughness:0.8}); o.name='rejilla baja de la cocina'; o.position.set(0.435,0.21,0); p.add(o);   // rejilla baja en el zócalo: se mueve con la puerta
  for(const d of [-1,1]){bx(o,W-0.03,H-0.03,0.004,0,0,d*0.026,dk); for(const k of [-1,1]){bx(o,W,0.018,0.012,0,k*(H/2-0.009),d*0.031,al); bx(o,0.018,H,0.012,k*(W/2-0.009),0,d*0.031,al);} for(let i=-3;i<=3;i++){const l=bx(o,W-0.034,0.005,0.014,0,i*0.0225,d*0.032,al); l.rotation.x=d*0.6;}}}
@@ -6073,6 +6076,7 @@ function setShutters(){const el=document.getElementById('psn'); if(!el) return; 
     S.tx.repeat.set(1,Math.max(0.01,hh/TILE_SH)); S.tx.offset.set(0,0);}}
 const TILE_SH=8*0.033;
 function setDoors(){const t=(+document.getElementById('dr').value)*Math.PI/180;
+  PKT.position.x=-PKT.userData.L*Math.min(1,t/1.5);   // corredera del dormitorio
   VOSC.rotation.z=-0.16*Math.min(1,t/1.5);   // hoja oscilante del recibidor, con el mismo control que las puertas
   for(const l of LEAVES){const t0=t; {const t=Math.min(t0,l.max??9); const dx=Math.cos(t)*l.cdir[0]+Math.sin(t)*l.sdir[0], dz=Math.cos(t)*l.cdir[1]+Math.sin(t)*l.sdir[1]; l.piv.rotation.y=Math.atan2(-dz,dx);}} }
 
@@ -6081,7 +6085,7 @@ function setDoors(){const t=(+document.getElementById('dr').value)*Math.PI/180;
 const steel=mat('#383e42',{metalness:0.35,roughness:0.5});
 // ---------- rótulos ----------
 function lab(gr,t,x,z,y,kind){const sp=makeLabel(t,kind); sp.position.set(x,y,z); gr.add(sp);}
-for(const [t,x,z] of [['Cochera',4.6,2.8],['Escalera',8.12,2.8],['Recibidor',1.45,7.0],['Salón',5.9,7.5],['Comedor',10.75,7.1],['Dormitorio',11.0,1.9],['Distribuidor',11.5,4.6],['Baño 1',9.5,4.2],['Cocina',14.0,7.0],['Baño 2',16.9,6.9],['Lavandería',18.7,6.6]]) lab(G.glab,t,x,z,0.35);
+for(const [t,x,z] of [['Cochera',4.6,2.8],['Escalera',8.12,2.8],['Recibidor',1.45,7.0],['Salón',5.9,7.5],['Comedor',10.75,7.1],['Dormitorio',11.0,1.9],['Distribuidor',11.5,4.6],['Baño 1',9.72,4.60],['Cocina',14.75,6.17],['Baño 2',16.9,6.9],['Lavandería',18.7,6.6]]) lab(G.glab,t,x,z,0.35);
 for(const [t,x,z] of [['Altillo',3.6,4.5],['Escalera',8.12,2.8],['Altillo',10.6,4.5]]) lab(G.ulab,t,x,z,FL1+0.35);
 for(const [t,x,z,k] of [['Patio',15.2,2.6,'out'],['Cenador',18.66,2.33,'out'],['Barbacoa',21.4,0.95,'out'],['Entrada',-0.4,6.62,'ent'],['Cochera',-0.4,3.8,'ent']]) lab(G.olab,t,x,z,siteH(x,z)+0.35,k);
 lab(G.olab,'Calle Cerrillo',-3.4,4.5,0,'st');
@@ -6617,6 +6621,7 @@ const BUD=[
   ['Puerta de entrada blindada lacada en gris antracita RAL 7016','ud',1,664.85,'E13MPEB010'],
   ['Fijos laterales y superior de la entrada, vidrio laminado de seguridad 4+4/12/4+4 translúcido (butiral mate)','m²',1.55,185,'']]],
  ['Carpintería interior y barandillas',[
+  ['Suplemento por armazón metálico y guía de puerta corredera empotrada en tabique de 10 cm, en el dormitorio','ud',1,260,''],
   ['Puerta de paso ciega chapada en madera clara, igual que el armario del dormitorio','ud',M=>M.intDoors-1,271.56,''],
   ['Puerta cortafuegos EI2 45-C5 entre cochera y vivienda, chapada en la misma madera clara','ud',1,420,''],
   ['Barandilla de perfiles y barrotes verticales de acero lacado RAL 7016 en el hueco del altillo y pasamanos de la escalera','m',M=>M.railInt,99,''],
@@ -7430,6 +7435,15 @@ async function exportAnexo(){
     pdfMsg(null); await saveFile(`${FN}_anexo_previo_incumplimientos_${xStamp()}.pdf`,doc.output('blob'),'.pdf');}
   catch(e){alertBox('No se pudo crear el anexo: '+(e.message||e));} finally{pdfMsg(null); PDFX.busy=false;}}
 const NALE=0.20;   // vuelo del faldón a la calle (55_roof.js)
+// círculo libre de una estancia: el mayor que cabe entre paredes, muebles y barrido de puertas (rejilla de 2 a 5 cm)
+const RCIRC={};
+function roomCircle(k,n){const key=k+n; if(RCIRC[key]) return RCIRC[key]; const Rr=ROOM_AREAS[k].find(r=>r[0]===n)[1], hit=(x,z)=>Rr.find(([a,b,c,d])=>x>=a-1e-6&&x<=b+1e-6&&z>=c-1e-6&&z<=d+1e-6);
+  const obs=FURN.filter(f=>f.fl===k&&!['baldas','baldasVest','micro'].includes(f.t)&&Rr.some(([a,b,c,d])=>f.x1>a&&f.x0<b&&f.z1>c&&f.z0<d)), dR=(x,z,r)=>Math.hypot(Math.max(r.x0-x,0,x-r.x1),Math.max(r.z0-z,0,z-r.z1));
+  const sw=[]; if(k==='pb'&&n!=='Baño 2') for(const l of LEAVES){const px=l.piv.position.x, pz=l.piv.position.z, D=DOORS.find(D=>!D.slide&&(D.o==='h'?Math.abs(D.at-pz)<0.06&&Math.min(Math.abs(D.a-px),Math.abs(D.b-px))<0.03:Math.abs(D.at-px)<0.06&&Math.min(Math.abs(D.a-pz),Math.abs(D.b-pz))<0.03)); if(D&&D.y0<1) sw.push([px,pz,l.cdir,l.sdir,D.L]);}
+  const dS=(x,z,[px,pz,c,s,L])=>{const u=(x-px)*c[0]+(z-pz)*c[1], v=(x-px)*s[0]+(z-pz)*s[1]; if(u>=0&&v>=0) return Math.max(0,Math.hypot(u,v)-L); return v<0?Math.hypot(Math.max(0,-u,u-L),v):Math.hypot(u,Math.max(0,v-L));};
+  const DIR=Array.from({length:64},(_,i)=>[Math.cos(i*Math.PI/32),Math.sin(i*Math.PI/32)]), ray=(x,z,[ux,uz])=>{let t=0; for(let g=0;g<6;g++){const q=hit(x+ux*(t+1e-4),z+uz*(t+1e-4)); if(!q) return t; const tx=ux>1e-9?(q[1]-x)/ux:ux<-1e-9?(q[0]-x)/ux:1e9, tz=uz>1e-9?(q[3]-z)/uz:uz<-1e-9?(q[2]-z)/uz:1e9; t=Math.max(t+1e-4,Math.min(tx,tz));} return t;};
+  let B={x:0,z:0,r:0}; for(const [a,b,c,d] of Rr){const st=(b-a)*(d-c)<12?0.02:0.05; for(let x=a+st;x<b;x+=st) for(let z=c+st;z<d;z+=st){let r=9; for(const o of obs){r=Math.min(r,dR(x,z,o)); if(r<=B.r) break;} if(r<=B.r) continue; for(const s of sw){r=Math.min(r,dS(x,z,s)); if(r<=B.r) break;} if(r<=B.r) continue; for(const u of DIR){r=Math.min(r,ray(x,z,u)); if(r<=B.r) break;} if(r>B.r+1e-6) B={x,z,r};}}
+  return RCIRC[key]=B;}
 // ---------- panel «Urbanismo»: habitabilidad y seguridad comprobables desde el modelo; condiciones del planeamiento, pendientes de documento ----------
 function nCalc(){const S=supCalc(), occ=S.cpb/S.sol, edi=S.ct/S.sol, ints=DOORS.filter(d=>!d.ext&&d.at!==5.49), dmin=Math.min(...ints.map(d=>d.L)), M='Modelo', P='Pendiente', C=[], u=n=>(S.P.pb.find(x=>x.n===n)||{u:0,minW:0}), dist=u('Distribuidor');
   const add=(g,n,norma,valor,lim,ok,src=M)=>C.push({g,n,norma,valor,lim,ok,src});
@@ -7455,6 +7469,8 @@ function nCalc(){const S=supCalc(), occ=S.cpb/S.sol, edi=S.ct/S.sol, ints=DOORS.
   add('Habitabilidad','Altura libre en planta baja','Decreto 10/2019, 2.1.B',fmt(FT,2)+' m bajo falso techo','≥ 2,50 m',FT>=2.5);
   add('Habitabilidad','Altillo como pieza habitable','Decreto 10/2019, 2.1.B','1,78 m en el alero · 2,90 m en cumbrera · '+fmt(TR.yb-FL1-0.035,2)+' m bajo la cercha','≥ 2,50 m si fuera habitable',null,'No habitable');
   add('Habitabilidad','Puertas interiores (hueco mínimo)','Decreto 10/2019, 2.1.B',fmt(dmin,2)+' m','hueco ≥ 0,845 m (hoja 0,825)',dmin>=0.845);
+  {const T=['Salón y comedor','Cocina','Dormitorio','Baño 1'].map(n=>[n,2*roomCircle('pb',n).r]); add('Habitabilidad','Círculo libre de 1,20 m','Decreto 10/2019, 2.1.A',T.map(([n,d])=>n.replace(' y comedor','').toLowerCase()+' '+fmt(Math.floor(d*100+1e-6)/100,2)).join(' · ')+' m','Ø ≥ 1,20 m, sin muebles ni barrido de puertas',T.every(t=>t[1]>=1.2-1e-6));
+   const c=FURN.find(f=>f.t==='cama'&&f.fl==='pb'), w=FURN.find(f=>f.t==='armario'&&f.fl==='pb'), p=[c.x0-w.x1,12.50-c.x1,3.14-c.z1]; add('Habitabilidad','Pasos junto a la cama','Decreto 10/2019, 2.1.A',p.map(v=>fmt(v,2)).join(' · ')+' m','≥ 0,80 m',Math.min(...p)>=0.8-1e-6);}
   add('Habitabilidad','Puerta de acceso a la vivienda','Criterio habitual',fmt(DOORS[0].L,2)+' m','≥ 0,80 m',DOORS[0].L>=0.8);
   add('Habitabilidad','Distribuidor','Decreto 10/2019, 2.1.B',fmt(dist.minW,2)+' m','≥ 1,00 m',dist.minW>=1);
   add('Habitabilidad','Escalera al altillo, huella','DB SUA 1, 4.1 (uso restringido)',fmt(STQ.run,2)+' m','≥ 0,22 m',STQ.run>=0.22-1e-6);
@@ -7892,7 +7908,7 @@ function hTrees(){
   nd('af','lg','cont',[[0.12,0.58,1.65],[0.62,0.58,1.65],[0.62,HYC,1.65],[0.62,HYC,5.89]],{lab:'Tubo de alimentación: contador, válvula antirretorno y llave general',kind:'alim'});
   nd('af','n1','lg',[[0.62,HYC,5.80],[9.70,HYC,5.80]],{lab:'Distribuidor por el falso techo del salón',kind:'dist'});
   nd('af','b1','n1',[[9.70,HYC,4.60]],{lab:'Alimentación del baño 1',kind:'room'});
-  lf('af','la1','b1','lavabo',9.43,3.28,HY+0.55,'Lavabo'); lf('af','du1','b1','ducha',8.84,4.98,HY+1.0,'Ducha'); lf('af','wc1','b1','inodoro',10.06,5.34,HY+0.20,'Inodoro');
+  lf('af','la1','b1','lavabo',8.84,3.77,HY+0.55,'Lavabo'); lf('af','du1','b1','ducha',8.84,4.98,HY+1.0,'Ducha'); lf('af','wc1','b1','inodoro',10.06,5.34,HY+0.20,'Inodoro');
   nd('af','n2','n1',[[14.00,HYC,5.80]],{lab:'Distribuidor por el falso techo de la cocina',kind:'dist'});
   nd('af','ck','n2',[[14.00,HYC,5.70]],{lab:'Alimentación de la cocina',kind:'room'});
   lf('af','fre','ck','fregadero',14.46,5.40,HY+0.55,'Fregadero'); lf('af','lvv','ck','lavavajillas',15.10,5.40,HY+0.40,'Lavavajillas');
@@ -7915,7 +7931,7 @@ function hTrees(){
   lf('acs','fre','ck','fregadero',14.46,5.40,HY+0.55,'Fregadero');
   nd('acs','a3','a2',[[9.55,HYC,5.95]],{lab:'Distribuidor hacia el baño 1',kind:'dist'});
   nd('acs','b1','a3',[[9.55,HYC,4.60]],{lab:'Alimentación del baño 1',kind:'room'});
-  lf('acs','la1','b1','lavabo',9.43,3.28,HY+0.55,'Lavabo'); lf('acs','du1','b1','ducha',8.84,4.98,HY+1.0,'Ducha');
+  lf('acs','la1','b1','lavabo',8.84,3.77,HY+0.55,'Lavabo'); lf('acs','du1','b1','ducha',8.84,4.98,HY+1.0,'Ducha');
   // ----- residuales: colector enterrado por el patio, delante del cuerpo trasero, hasta la unión en Y con la red de pluviales, bajo la barbacoa; sin arquetas: todas las conexiones son piezas en Y o en T -----
   const ag=[21.25,1.10];
   nd('res','ag',null,[[ag[0],0,ag[1]]],{lab:'Unión en Y de residuales y pluviales, bajo la barbacoa',arq:'Y1',tp:'Y'});
@@ -7926,7 +7942,7 @@ function hTrees(){
   const sa=(id,par,app,x,z,lab)=>nd('res',id,par,[[x,HY,z]],{app,lab,kind:'app',room:hRoom(x,z,'pb'),fl:'pb'}), cd=(id,par,pts,lab,room)=>nd('res',id,par,pts,{app:'condensados',lab,kind:'app',room,fl:'pb'});
   nd('res','c1','ys',[[SUMP[0]-0.60,0,SUMP[1]+0.12],[13.30,0,4.05],[9.70,0,4.05],[9.70,0,4.71]],{lab:'Tubería del baño 1 al sumidero del patio, bajo el distribuidor',arq:'Y6',tp:'Y'});
   nd('res','sc','c1',[[SUMC[0],0,SUMC[1]]],{lab:'Sumidero sifónico de PVC gris de la cochera, hasta el baño 1',arq:'SC',tp:'Sumidero',D0:110});
-  sa('wc1','c1','inodoro',10.06,5.05,'Inodoro'); nd('res','bs1','c1',[[9.55,HY,4.30]],{lab:'Bote sifónico del baño 1',kind:'bs',room:'Baño 1',fl:'pb'}); sa('du1','bs1','ducha',9.21,4.98,'Ducha'); sa('la1','bs1','lavabo',9.43,3.50,'Lavabo');
+  sa('wc1','c1','inodoro',10.06,5.05,'Inodoro'); nd('res','bs1','c1',[[9.55,HY,4.30]],{lab:'Bote sifónico del baño 1',kind:'bs',room:'Baño 1',fl:'pb'}); sa('du1','bs1','ducha',9.21,4.98,'Ducha'); sa('la1','bs1','lavabo',9.00,3.77,'Lavabo');
   nd('res','k1','r4',[[14.46,0,4.05],[14.46,0,5.75]],{lab:'Colector bajo la cocina',kind:'col'}); sa('fre','k1','fregadero',14.46,5.66,'Fregadero'); sa('lvv','k1','lavavajillas',15.10,5.66,'Lavavajillas');
   nd('res','c2','r4',[[17.35,0,6.70]],{lab:'Colector bajo el baño 2',kind:'col'}); sa('wc2','c2','inodoro',17.35,7.02,'Inodoro'); nd('res','bs2','c2',[[16.75,HY,7.30]],{lab:'Bote sifónico del baño 2',kind:'bs',room:'Baño 2',fl:'pb'}); sa('du2','bs2','ducha',16.95,8.20,'Ducha'); sa('la2','bs2','lavabo',17.55,6.01,'Lavabo');
   nd('res','l1','r3',[[18.30,0,6.60]],{lab:'Colector bajo la lavandería',kind:'col'});
@@ -9055,14 +9071,14 @@ async function exportPDF(){
         // cotas interiores de cada estancia, de pared a pared (cuadro de superficies), junto a la pared norte y a la oeste
         const done=new Set();
         for(const [n,Rr] of ROOM_AREAS[tabK]){if(/Desembarco/.test(n)) continue;
-          for(const [a,b,c,d] of Rr){const kH=n+'|h'+fmt(a,2)+fmt(b,2), kV=n+'|v'+fmt(c,2)+fmt(d,2);
+          for(const [a,b,c,d] of Rr){if(d-c<0.5) continue; const kH=n+'|h'+fmt(a,2)+fmt(b,2), kV=n+'|v'+fmt(c,2)+fmt(d,2);
             if(b-a>=0.7&&!done.has(kH)){done.add(kH); dimH(mx(a),mx(b),mz(c+Math.min(0.32,(d-c)*0.3)),null,fmt(b-a,2));}
             if(d-c>=0.7&&!done.has(kV)){done.add(kV); dimV(mz(c),mz(d),mx(a+Math.min(0.32,(b-a)*0.3)),null,fmt(d-c,2));}}}
         // círculo libre de 1,20 m (Decreto 10/2019, Anexo I, ap. 2.1.A) en estancias, cocina, dormitorios y baños del programa mínimo
         const circ=tabK==='pb'?['Salón y comedor','Cocina','Dormitorio','Baño 1','Baño 2']:['Altillo'];   // higiene: basta con un baño (el baño 1)
         doc.setLineDashPattern([1.2,0.8],0);
-        for(const n of circ){const ra=ROOM_AREAS[tabK].find(r=>r[0]===n); if(!ra) continue; const big=ra[1].slice().sort((p,q)=>(q[1]-q[0])*(q[3]-q[2])-(p[1]-p[0])*(p[3]-p[2]))[0], C=freeCircle(tabK,big);
-          if(C.r>=0.6){const cx=mx(C.x), cy=mz(C.z); doc.setDrawColor(...ACC); doc.setLineWidth(0.3); doc.circle(cx,cy,6,'S'); doc.setLineDashPattern([],0); doc.setLineWidth(0.15); doc.line(cx-6,cy,cx+6,cy);
+        for(const n of circ){const ra=ROOM_AREAS[tabK].find(r=>r[0]===n); if(!ra) continue; const big=ra[1].slice().sort((p,q)=>(q[1]-q[0])*(q[3]-q[2])-(p[1]-p[0])*(p[3]-p[2]))[0], C=roomCircle(tabK,n);
+          if(C.r>=0.6-1e-6){const cx=mx(C.x-(/^Salón/.test(n)&&C.r>0.9?0.3:0)), cy=mz(C.z); doc.setDrawColor(...ACC); doc.setLineWidth(0.3); doc.circle(cx,cy,6,'S'); doc.setLineDashPattern([],0); doc.setLineWidth(0.15); doc.line(cx-6,cy,cx+6,cy);
             doc.setFontSize(6.3); doc.setTextColor(...ACC); doc.setFont('helvetica','bold'); doc.text('Ø 1,20',cx,cy-1,{align:'center'}); doc.setFont('helvetica','normal'); doc.setFontSize(5.4); doc.text('libre',cx,cy+2.6,{align:'center'}); doc.setLineDashPattern([1.2,0.8],0);}
           else {doc.setFontSize(6.5); doc.setTextColor(192,57,43); doc.text('Ø 1,20 no cabe: libre máx. '+fmt(C.r*2,2)+' m',mx((big[0]+big[1])/2),mz(big[3]-0.3),{align:'center'});}}
         doc.setLineDashPattern([],0); doc.setTextColor(0); doc.setDrawColor(0);
@@ -9077,15 +9093,15 @@ async function exportPDF(){
         // anchura de paso de las puertas
         doc.setFontSize(6.2); doc.setTextColor(60);
         for(const D of DOORS){if(D.y0<-0.5) continue; if((tabK==='pa')!==(D.y0>FL1-0.5)) continue; const mid=(D.a+D.b)/2, t='P '+fmt(D.L,2);
-          if(D.o==='h') doc.text(t,mx(mid),mz(D.at)+(D.at>5.4&&D.at<5.6?-2.4:3.4),{align:'center'}); else doc.text(t,mx(D.at)+1.6,mz(mid),{angle:90,align:'center'});}
+          if(D.o==='h') doc.text(t,mx(mid),mz(D.at)+(D.at>5.4&&D.at<5.6?-2.4:D.at>5.2&&D.at<5.3?-2.6:D.at===3.46?2.3:3.4),{align:'center'}); else doc.text(t,mx(D.at)+1.6,mz(mid),{angle:90,align:'center'});}
         doc.setTextColor(0);
         // niveles
         if(tabK==='pb'){
-          levelMark(mx(6.2),mz(8.2),HY,'planta baja'); levelMark(mx(2.0),mz(1.0),HY,'cochera'); levelMark(mx(-2.4),mz(2),0,'acerado C/ Cerrillo'); levelMark(mx(16.2),mz(1.2),0,'patio');
+          levelMark(mx(6.2),mz(8.2),HY,'planta baja'); levelMark(mx(2.0),mz(1.0),HY,'cochera'); levelMark(mx(-2.4),mz(2),0,'acerado C/ Cerrillo'); levelMark(mx(16.2),mz(1.2),PDY,'patio');
         } else {levelMark(mx(3.0),mz(5.6),FL1+HY,'altillo');}
         // leyenda
         doc.setFontSize(6.8); doc.setTextColor(70);
-        doc.text(doc.splitTextToSize('Cotas interiores en metros, de pared a pared. Círculo Ø 1,20: espacio libre de obstáculos (Decreto 10/2019, Anexo I, ap. 2.1.A). En azul, pasos libres junto a camas y mesa de comedor (mín. 0,80 m); en rojo, si no cumplen. P: anchura de paso de la puerta. '+HLIB[tabK],230),x0,y0+233);
+        doc.text(doc.splitTextToSize('Cotas interiores en metros, de pared a pared. Círculo Ø 1,20: espacio libre de muebles y del barrido de las puertas, que en el baño 2 no se descuenta (Decreto 10/2019, Anexo I, ap. 2.1.A). En azul, pasos libres junto a camas y mesa de comedor (mín. 0,80 m); en rojo, si no cumplen. P: anchura de paso de la puerta. '+HLIB[tabK],230),x0,y0+233);
         doc.setTextColor(0);}
       if(tabK==='pb'){ // líneas de sección
         doc.setDrawColor(...ACC); doc.setLineWidth(0.6); doc.setLineDashPattern([6,2,1,2],0);
