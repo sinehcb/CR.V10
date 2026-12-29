@@ -1583,8 +1583,7 @@ function elec(gr,x,y,z,ry,items,vert=false){x=fr(x,'x'); z=fr(z,'z');const g=new
  elec(r,17.80,1.1,5.50,NX,['i','e']); elec(r,17.90,1.1,6.60,PX,['e','e']); elec(r,18.72,1.1,5.36,PZ,['i']); elec(r,18.62,1.1,8.60,NZ,['e','e']);
  // altillo
  elec(uf,8.80,FL1+1.0,0.30,PZ,['i','i']); elec(uf,9.15,FL1+0.3,0.30,PZ,['e']);   // una sola toma, junto al desembarco de la escalera
- // patio
- elec(G.tfurn,15.45,0.5,5.11,NZ,['e','e']);}
+}   // el patio no lleva toma de corriente
 // ===== Gatita calicó acicalándose en la zona de estar (visible en el paseo virtual) =====
 const CAT=(()=>{const cv=document.createElement('canvas'); cv.width=cv.height=256; const c=cv.getContext('2d'); c.fillStyle='#f6f2ea'; c.fillRect(0,0,256,256);
   let q=77; const R=()=>(q=(q*16807)%2147483647)/2147483647;
