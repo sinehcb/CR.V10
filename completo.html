@@ -5455,7 +5455,7 @@ function railing(gr,x0,z0,x1,z1,y){const ax=(x1-x0)>(z1-z0), L=ax?x1-x0:z1-z0, c
   for(let i=0;i<=n;i++){const p=a0+i*s; B(p,p+0.04,0,0.96,0.04); B(p-0.03,p+0.07,0,0.008,0.10); if(i<n){const g=s-0.04, k=Math.ceil((g+0.014)/0.112)-1, d=(g-k*0.014)/(k+1); for(let q=0;q<k;q++){const u=p+0.04+d+q*(d+0.014)+0.007; cyl(gr,0.007,0.007,0.86,ax?u:c,y+0.53,ax?c:u,frameMat,10);}}}}
 railing(u,7.63,1.32,7.67,4.39,FL1); railing(u,8.57,1.32,8.61,4.39,FL1); railing(u,7.67,4.35,8.57,4.39,FL1);
 const uf=G.ufurn, lampsU=new THREE.Group(); uf.add(lampsU);
-for(const [x,z] of [[3.2,2.4],[3.2,6.5],[6.6,6.5],[10.4,2.4],[10.4,6.5]]) roomLight(lampsU,x,z,RE+0.55,3.0,8);
+for(const [x,z] of [[3.1,2.4],[3.1,6.5],[6.6,6.5],[10.03,2.4],[10.03,6.5]]) roomLight(lampsU,x,z,(x<=6.615?RE+(RR-RE)*(x-0.5)/6.115:RE+(RR-RE)*(12.5-x)/5.885)-0.03,3.0,8);   // pegados a la cara interior del panel, entre correas
 // estructura de cubierta: una cercha en la mitad de la vivienda, dos pórticos de vigas IPE a dos aguas junto a las medianeras y correas ZF cada metro
 const trussG=new THREE.Group(); trussG.name='cercha, pórticos y correas'; u.add(trussG);
 const TRZ=[4.45], PRZ=[0.38,8.52], TR={xa:0.50,xb:12.50,xr:6.615,yb:FL1+1.60,dy:0.10,hp:0.18,bp:0.091};   // dy: eje del cordón superior bajo la línea de cubierta; hp, bp: canto y ala del IPE de los pórticos
