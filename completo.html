@@ -4543,6 +4543,7 @@ const WARM='#ffbf75';   // iluminación interior cálida (≈2700 K)
 const lampM=new THREE.MeshStandardMaterial({color:'#f3e6cc',emissive:WARM,emissiveIntensity:0.35,roughness:0.9,side:THREE.DoubleSide});
 const kitM=lacqM('#63686b');   // frentes de cocina, despensa e isla: gris pizarra
 const encimM=new THREE.MeshPhysicalMaterial({color:'#f4f3ef',roughness:0.38,clearcoat:0.2,envMapIntensity:0.4});   // encimera blanca
+const zocM=lacqM('#f4f3ef');   // zócalo de los muebles de cocina, blanco
 const glassClear=new THREE.MeshPhysicalMaterial({color:'#cfe6f2',transparent:true,opacity:0.28,roughness:0.03,envMapIntensity:1,depthWrite:false});
 const mirrorM=new THREE.MeshStandardMaterial({color:'#dfe9ee',metalness:1,roughness:0.04,envMapIntensity:1.3});
 function rb(g,w,h,d,x,y,z,m,r=0.03,seg=3){r=Math.min(r,w/2-0.001,h/2-0.001,d/2-0.001); const me=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,seg,Math.max(r,0.001)),typeof m==='string'?mat(m):m);
@@ -4574,7 +4575,7 @@ Object.assign(MODELS,{
  armario(g,w,d){const m=woodM('#cfae86'), H=FT-0.01; rb(g,w,H,d,0,H/2,0,m,0.01,2); bx(g,w,0.08,d-0.04,0,0.04,-0.01,blackM);   // hasta el falso techo
    const n=Math.max(1,Math.round(w/0.5)); for(let i=1;i<n;i++) bx(g,0.004,H-0.12,0.004,-w/2+i*w/n,H/2+0.04,d/2+0.001,'#7a5a3e'); bx(g,w,0.004,0.004,0,2.25,d/2+0.001,'#7a5a3e');
    for(let i=0;i<n;i++){const x=-w/2+(i+0.5)*w/n+(i%2?-1:1)*(w/n/2-0.05); bx(g,0.015,0.5,0.02,x,1.1,d/2+0.015,steelM);}},
- despensa(g,w,d){const H=KFT-0.01; rb(g,w,H-0.1,d,0,0.1+(H-0.1)/2,0,kitM,0.006,2); bx(g,w-0.02,0.1,d-0.06,0,0.05,-0.03,blackM);   // de suelo a techo
+ despensa(g,w,d){const H=KFT-0.01; rb(g,w,H-0.1,d,0,0.1+(H-0.1)/2,0,kitM,0.006,2); bx(g,w,0.1,d-0.06,0,0.05,-0.03,zocM);   // de suelo a techo
    const n=Math.max(1,Math.round(w/0.55)), dw=w/n; for(let i=1;i<n;i++) bx(g,0.004,H-0.12,0.004,-w/2+i*dw,0.1+(H-0.1)/2,d/2+0.001,'#2f3335');
    bx(g,w-0.01,0.004,0.004,0,2.15,d/2+0.001,'#2f3335');   // altillo
    for(const f of [1,-1]){const fz=f*(d/2+0.001), hz=f*(d/2+0.012);   // puertas a la cocina y al pasillo de la ventana
@@ -4597,14 +4598,14 @@ Object.assign(MODELS,{
    const led=new THREE.MeshStandardMaterial({color:'#fff3df',emissive:WARM,emissiveIntensity:2.6});
    for(const sx of [-1,1]) for(const sz of [-1,1]) bx(g,0.006,H-0.16,0.012,sx*(w/2-t-0.004),H/2,sz*(d/2-0.015),led);
    for(const sz of [-1,1]){const pl=new THREE.PointLight(WARM,1.6,1.8,2); pl.position.set(0,1.4,sz*(d/2+0.12)); g.add(pl);}},
- encimera(g,w,d){cabinet(g,w,0.76,d-0.04,0.1,kitM); bx(g,w-0.02,0.1,d-0.1,0,0.05,-0.04,blackM); rb(g,w,0.04,d,0,0.88,0,encimM,0.006,2);},
+ encimera(g,w,d){cabinet(g,w,0.76,d-0.04,0.1,kitM); bx(g,w,0.1,d-0.1,0,0.05,-0.04,zocM); rb(g,w,0.04,d,0,0.88,0,encimM,0.006,2);},
  baldas(g,w,d){const m=woodM('#b58d62'); for(const y of [1.5,1.9]){rb(g,w,0.035,0.28,0,y,-d/2+0.14,m,0.006,2); for(const x of [-w/2+0.15,w/2-0.15]) bx(g,0.015,0.1,0.2,x,y-0.06,-d/2+0.1,blackM);
    let x=-w/2+0.15; while(x<w/2-0.2){const t=rnd(); if(t<0.4){cyl(g,0.045,0.045,0.14,x,y+0.088,-d/2+0.14,glassClear); cyl(g,0.047,0.047,0.02,x,y+0.17,-d/2+0.14,woodM('#8a6446'));}
      else if(t<0.7){cyl(g,0.09,0.06,0.05,x,y+0.043,-d/2+0.14,ceramM);} else rb(g,0.18,0.24,0.2,x,y+0.14,-d/2+0.14,mat(['#d9d2c3','#a65e3e','#3e5a6e'][Math.floor(rnd()*3)],{roughness:0.8}),0.01,1); x+=0.22+rnd()*0.15;}}},
  fregadero(g,w,d){   // fregadero multifunción de acero negro nano con plataforma superior: cascada, grifo extraíble, lavavasos, dispensador, pantalla, mando y grifo de agua filtrada
    const D2=(d-0.04)/2;
    // mueble hueco por arriba para alojar la cubeta (mismo frente que el resto de la cocina)
-   rb(g,w,0.56,d-0.04,0,0.38,0,kitM,0.008,2); bx(g,w-0.02,0.1,d-0.1,0,0.05,-0.04,blackM);
+   rb(g,w,0.56,d-0.04,0,0.38,0,kitM,0.008,2); bx(g,w,0.1,d-0.1,0,0.05,-0.04,zocM);
    bx(g,w,0.2,0.018,0,0.76,D2-0.009,kitM); bx(g,w,0.2,0.018,0,0.76,-D2+0.009,kitM); for(const sx of [-1,1]) bx(g,0.018,0.2,d-0.04,sx*(w/2-0.009),0.76,0,kitM);
    bx(g,0.12,0.012,0.02,0,0.8,D2+0.012,steelM);
    // encimera con el hueco de 74 × 50 cm
@@ -5387,6 +5388,8 @@ F(fg,'mesa',9.75,6.675,11.78,7.525,'n'); for(const x of [10.42,11.11]){F(fg,'sil
 F(fg,'encimera',13.68,5.36,14.06,5.96,'n'); F(fg,'fregadero',14.06,5.36,14.86,5.96,'n'); F(fg,'encimera',14.86,5.36,15.94,5.96,'n');
 F(fg,'encimera',15.34,5.96,15.94,6.53,'e'); F(fg,'cocina',15.34,6.53,15.94,7.15,'e'); F(fg,'encimera',15.34,7.15,15.94,8.00,'e');
 F(fg,'despensa',12.98,8.00,14.58,8.60,'s'); F(fg,'frigo',14.58,8.00,15.18,8.60,'s'); F(fg,'encimera',15.18,8.00,15.94,8.60,'s'); F(fg,'micro',15.33,8.20,15.83,8.60,'s');   // retranqueada 24 cm para alojar la corredera detrás de la pilastra
+// zócalo continuo: una sola línea a lo largo de la U, con las dos esquinas cerradas
+for(const [x0,z0,x1,z1] of [[13.68,5.80,15.445,5.873],[15.427,5.80,15.50,8.105],[15.18,8.087,15.50,8.15]]) bx(fg,x1-x0,0.104,z1-z0,(x0+x1)/2,0.052,(z0+z1)/2,zocM);
 // altillo de la despensa prolongado sobre el frigorífico y la encimera hasta la pared, enrasado con ella
 {const u=new THREE.Group(); u.position.set(15.26,0,8.30); u.rotation.y=Math.PI; fg.add(u); const H=KFT-0.01, w=1.36, d=0.60, y0=2.15, yc=(H+y0)/2;
  rb(u,w,H-y0,d,0,yc,0,kitM,0.006,2);
@@ -6683,7 +6686,7 @@ const BUD=[
  ['Control de calidad',[['Ensayos y control de calidad de materiales','ud',1,550,'']]],
  // mobiliario de cocina, calidad media, medido sobre el modelo: frente de ventana 2,26 m, lateral 2,04 m y frente de despensa 0,76 m de muebles bajos; despensa de 1,60 m
  ['Mobiliario',[
-  ['Muebles bajos de cocina con puertas de madera lacada en gris pizarra, cajones y herrajes de cierre amortiguado','m',5.06,420,''],
+  ['Muebles bajos de cocina con puertas de madera lacada en gris pizarra, cajones y herrajes de cierre amortiguado, con zócalo continuo blanco','m',5.06,420,''],
   ['Despensa de suelo al falso techo con puertas lacadas y baldas regulables','m',1.60,800,''],
   ['Mueble columna lacado para frigorífico','ud',1,520,''],
   ['Encimera de cuarzo compacto blanco pulido de 2 cm con cantos y huecos','m',5.06,190,''],
